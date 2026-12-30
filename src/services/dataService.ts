@@ -2,6 +2,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut as firebaseSignOut,
   updateProfile,
 } from 'firebase/auth';
@@ -221,6 +222,12 @@ function isUsingLiveFirebaseUser(user: UserProfile | null): boolean {
 export async function signInWithGoogle(): Promise<UserProfile> {
   ensureSeeded();
   if (isFirebaseConfigured && auth) {
+    // Some embedded previews do not expose window.open, so use the redirect
+    // flow instead of letting Firebase's popup implementation crash.
+    if (typeof window !== 'undefined' && typeof window.open !== 'function') {
+      await signInWithRedirect(auth, googleProvider);
+      throw new Error('Redirecting to Google sign-in...');
+    }
     const credential = await signInWithPopup(auth, googleProvider);
     const fUser = credential.user;
     const isAdminEmail =
