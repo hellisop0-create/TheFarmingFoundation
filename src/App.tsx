@@ -107,11 +107,14 @@ function FolioApp() {
   // seed repository replace an authenticated Firebase session during boot.
   useEffect(() => {
     if (!auth) return;
-    return onAuthStateChanged(auth, () => {
+    return onAuthStateChanged(auth, (firebaseUser) => {
       const session = getSessionUser();
-      if (session) {
+      if (firebaseUser && session) {
         setCurrentUser(session);
         setLikedPostIds(getLikedPostIdsForUser(session.uid));
+      } else if (!firebaseUser) {
+        setCurrentUser(null);
+        setLikedPostIds([]);
       }
     });
   }, []);
@@ -335,6 +338,14 @@ function FolioApp() {
     return posts.filter((p) => set.has(p.id) && p.status === 'published');
   }, [posts, currentUser]);
 
+  const requireWriteAuth = useCallback(() => {
+    if (!currentUser) {
+      setAuthModalOpen(true);
+      return false;
+    }
+    return true;
+  }, [currentUser]);
+
   // Dedicated guarded /adminsite view
   if (route.page === 'admin') {
     return (
@@ -513,7 +524,7 @@ function FolioApp() {
           </div>
         )}
 
-        {route.page === 'write' && (
+        {route.page === 'write' && currentUser && (
           <WritePage
             currentUser={currentUser}
             editPost={editPost}
@@ -587,13 +598,19 @@ function FolioApp() {
             likedPostIds={likedPostIds}
             initialTab={route.initialTab}
             onOpenPost={handleOpenPost}
-            onEditPost={(postId) => navigate({ page: 'write', editPostId: postId })}
+            onEditPost={(postId) => {
+              if (requireWriteAuth()) navigate({ page: 'write', editPostId: postId });
+            }}
             onDeletePost={handleDeletePost}
-            onSubmitDraft={(post) => navigate({ page: 'write', editPostId: post.id })}
+            onSubmitDraft={(post) => {
+              if (requireWriteAuth()) navigate({ page: 'write', editPostId: post.id });
+            }}
             onUpdateProfile={handleUpdateProfile}
             onSignOut={handleSignOut}
             onRequireAuth={() => setAuthModalOpen(true)}
-            onGoWrite={() => navigate({ page: 'write' })}
+            onGoWrite={() => {
+              if (requireWriteAuth()) navigate({ page: 'write' });
+            }}
           />
         )}
       </main>
