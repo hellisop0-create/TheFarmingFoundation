@@ -1,7 +1,6 @@
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signInWithRedirect,
   signOut as firebaseSignOut,
   updateProfile,
@@ -222,23 +221,10 @@ function isUsingLiveFirebaseUser(user: UserProfile | null): boolean {
 export async function signInWithGoogle(): Promise<UserProfile> {
   ensureSeeded();
   if (isFirebaseConfigured && auth) {
-    // Some embedded previews do not expose window.open, so use the redirect
-    // flow instead of letting Firebase's popup implementation crash.
-    if (typeof window !== 'undefined' && typeof window.open !== 'function') {
-      await signInWithRedirect(auth, googleProvider);
-      throw new Error('Redirecting to Google sign-in...');
-    }
-    let credential;
-    try {
-      credential = await signInWithPopup(auth, googleProvider);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (message.includes('window.open') || message.includes('popup')) {
-        await signInWithRedirect(auth, googleProvider);
-        throw new Error('Redirecting to Google sign-in...');
-      }
-      throw error;
-    }
+    // Popup auth is unavailable in this hosting environment. Redirect auth
+    // avoids the browser's window.open API entirely.
+    await signInWithRedirect(auth, googleProvider);
+    throw new Error('Redirecting to Google sign-in...');
     const fUser = credential.user;
     const isAdminEmail =
       fUser.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase() &&
