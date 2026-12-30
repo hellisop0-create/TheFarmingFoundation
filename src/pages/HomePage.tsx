@@ -1,0 +1,222 @@
+import { Clock, Flame, Search, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { BlogCard } from '../components/BlogCard';
+import { ALL_CATEGORIES, type BlogPost, type PostCategory } from '../types';
+import { filterAndSortPosts } from '../utils/blogLogic';
+
+interface HomePageProps {
+  posts: BlogPost[];
+  likedPostIds: string[];
+  savedPostIds: string[];
+  exploreMode?: boolean;
+  onOpenPost: (postId: string) => void;
+}
+
+export function HomePage({
+  posts,
+  likedPostIds,
+  savedPostIds,
+  exploreMode = false,
+  onOpenPost,
+}: HomePageProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [category, setCategory] = useState<'All' | PostCategory>('All');
+  const [sortBy, setSortBy] = useState<'trending' | 'latest'>('trending');
+
+  const filteredPosts = useMemo(
+    () =>
+      filterAndSortPosts(posts, {
+        query: searchQuery,
+        category,
+        sortBy,
+        onlyPublished: true,
+      }),
+    [posts, searchQuery, category, sortBy],
+  );
+
+  const popularTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of posts) {
+      if (p.status !== 'published') continue;
+      for (const tag of p.tags) {
+        counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([tag]) => tag);
+  }, [posts]);
+
+  const showFeaturedHero =
+    !exploreMode && !searchQuery.trim() && category === 'All' && filteredPosts.length > 0;
+  const featuredPost = showFeaturedHero ? filteredPosts[0] : null;
+  const gridPosts = showFeaturedHero ? filteredPosts.slice(1) : filteredPosts;
+
+  return (
+    <div className="animate-fade-up space-y-6 pb-28">
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-serif text-3xl font-bold tracking-tight text-[#1A1A1A] sm:text-4xl [text-wrap:balance]">
+              {exploreMode ? 'Explore essays' : 'Good stories, quietly told.'}
+            </h1>
+            <p className="mt-1.5 text-sm text-[#6B6B6B]">
+              {exploreMode
+                ? 'Search across topics, writers, and reader-saved favorites.'
+                : 'Essays on design, thoughtful software, craft, and everyday life.'}
+            </p>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Sort articles"
+            className="inline-flex shrink-0 self-start rounded-full border border-[#ECEAE4] bg-white p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sortBy === 'trending'}
+              onClick={() => setSortBy('trending')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
+                sortBy === 'trending'
+                  ? 'bg-[#E05A47] text-white shadow-sm'
+                  : 'text-[#6B6B6B] hover:text-[#1A1A1A]'
+              }`}
+            >
+              <Flame className="h-3.5 w-3.5" />
+              Trending Now
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sortBy === 'latest'}
+              onClick={() => setSortBy('latest')}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
+                sortBy === 'latest'
+                  ? 'bg-[#1A1A1A] text-white shadow-sm'
+                  : 'text-[#6B6B6B] hover:text-[#1A1A1A]'
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5" />
+              Latest
+            </button>
+          </div>
+        </div>
+
+        {/* Live Search Bar */}
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B6B6B]" />
+          <input
+            type="search"
+            value={searchQuery}
+            autoFocus={exploreMode}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search stories, tags, authors..."
+            aria-label="Search articles"
+            className="w-full rounded-full border border-[#ECEAE4] bg-white py-3 pl-11 pr-10 text-sm text-[#1A1A1A] placeholder:text-[#8E8A82] transition focus:border-[#E05A47] focus:outline-none focus:ring-4 focus:ring-[#E05A47]/10"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[#6B6B6B] hover:bg-[#F9F8F6] hover:text-[#1A1A1A]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Horizontal Category Pills */}
+        <div
+          role="tablist"
+          aria-label="Filter by category"
+          className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:px-0"
+        >
+          {ALL_CATEGORIES.map((cat) => {
+            const active = category === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setCategory(cat)}
+                className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold whitespace-nowrap transition ${
+                  active
+                    ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white'
+                    : 'border-[#ECEAE4] bg-white text-[#6B6B6B] hover:border-[#D5D0C7] hover:text-[#1A1A1A]'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+
+        {exploreMode && popularTags.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-xs font-semibold text-[#6B6B6B]">Popular topics:</span>
+            {popularTags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                onClick={() => setSearchQuery(tag)}
+                className="rounded-full bg-[#F1EFEA] px-3 py-1 text-xs font-medium text-[#1A1A1A] transition hover:bg-[#E05A47]/15 hover:text-[#C94A38]"
+              >
+                #{tag}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Results */}
+      {filteredPosts.length === 0 ? (
+        <div className="rounded-3xl border border-[#ECEAE4] bg-white px-6 py-14 text-center">
+          <p className="font-serif text-lg font-bold text-[#1A1A1A]">No stories match yet</p>
+          <p className="mt-1.5 text-sm text-[#6B6B6B]">
+            Try clearing your search term or exploring another category.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setCategory('All');
+            }}
+            className="mt-5 rounded-full bg-[#1A1A1A] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#333333]"
+          >
+            Reset filters
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {featuredPost && (
+            <BlogCard
+              post={featuredPost}
+              featured
+              isLiked={likedPostIds.includes(featuredPost.id)}
+              isSaved={savedPostIds.includes(featuredPost.id)}
+              onOpen={onOpenPost}
+            />
+          )}
+
+          {gridPosts.length > 0 && (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-2">
+              {gridPosts.map((post) => (
+                <BlogCard
+                  key={post.id}
+                  post={post}
+                  isLiked={likedPostIds.includes(post.id)}
+                  isSaved={savedPostIds.includes(post.id)}
+                  onOpen={onOpenPost}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
