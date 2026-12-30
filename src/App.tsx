@@ -26,6 +26,7 @@ import {
   incrementPostView,
   initializeDataLayer,
   savePost,
+  setSessionUserId,
   signOutUser,
   submitReport,
   toggleLikePost,
@@ -109,9 +110,22 @@ function FolioApp() {
     if (!auth) return;
     return onAuthStateChanged(auth, (firebaseUser) => {
       const session = getSessionUser();
-      if (firebaseUser && session) {
-        setCurrentUser(session);
-        setLikedPostIds(getLikedPostIdsForUser(session.uid));
+      if (firebaseUser) {
+        const redirectUser: UserProfile = session ?? {
+          uid: firebaseUser.uid,
+          displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Reader',
+          email: firebaseUser.email || '',
+          photoURL: firebaseUser.photoURL || '',
+          bio: 'Writer and reader on Folio.',
+          role: 'user',
+          isBanned: false,
+          savedPostIds: [],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        setSessionUserId(redirectUser.uid);
+        setCurrentUser(redirectUser);
+        setLikedPostIds(getLikedPostIdsForUser(redirectUser.uid));
       } else if (!firebaseUser) {
         setCurrentUser(null);
         setLikedPostIds([]);

@@ -222,6 +222,11 @@ function isUsingLiveFirebaseUser(user: UserProfile | null): boolean {
 export async function signInWithGoogle(): Promise<UserProfile> {
   ensureSeeded();
   if (isFirebaseConfigured && auth) {
+    const useRedirectAuth = true;
+    if (useRedirectAuth) {
+      await signInWithRedirect(auth, googleProvider);
+      throw new Error('Redirecting to Google sign-in...');
+    }
     // Some embedded previews do not expose window.open, so use the redirect
     // flow instead of letting Firebase's popup implementation crash.
     if (typeof window !== 'undefined' && typeof window.open !== 'function') {
