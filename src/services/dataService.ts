@@ -228,7 +228,17 @@ export async function signInWithGoogle(): Promise<UserProfile> {
       await signInWithRedirect(auth, googleProvider);
       throw new Error('Redirecting to Google sign-in...');
     }
-    const credential = await signInWithPopup(auth, googleProvider);
+    let credential;
+    try {
+      credential = await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.includes('window.open') || message.includes('popup')) {
+        await signInWithRedirect(auth, googleProvider);
+        throw new Error('Redirecting to Google sign-in...');
+      }
+      throw error;
+    }
     const fUser = credential.user;
     const isAdminEmail =
       fUser.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase() &&
