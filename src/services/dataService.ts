@@ -225,7 +225,6 @@ export async function signInWithGoogle(): Promise<UserProfile> {
     // avoids the browser's window.open API entirely.
     await signInWithRedirect(auth, googleProvider);
     throw new Error('Redirecting to Google sign-in...');
-    throw new Error('Redirecting to Google sign-in...');
     const fUser = credential.user;
     const isAdminEmail =
       fUser.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase() &&
