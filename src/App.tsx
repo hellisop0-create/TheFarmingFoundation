@@ -125,6 +125,11 @@ function TheFarmingFoundationApp() {
       console.error('[The Farming Foundation auth] redirect sign-in failed', error);
     });
     return onAuthStateChanged(auth, (firebaseUser) => {
+      console.info('[The Farming Foundation auth] auth state changed', {
+        uid: firebaseUser?.uid ?? null,
+        email: firebaseUser?.email ?? null,
+        emailVerified: firebaseUser?.emailVerified ?? null,
+      });
       const session = getSessionUser();
       if (firebaseUser) {
         const isBootstrapAdmin = firebaseUser.email?.toLowerCase() === 'grandszaheer01@gmail.com';

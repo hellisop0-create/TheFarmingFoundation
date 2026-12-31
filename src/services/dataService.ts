@@ -316,8 +316,14 @@ function isUsingLiveFirebaseUser(user: UserProfile | null): boolean {
 // Auth actions
 export async function signInWithGoogle(): Promise<UserProfile> {
   ensureSeeded();
+  console.info('[The Farming Foundation auth] Google sign-in started', {
+    firebaseConfigured: isFirebaseConfigured,
+    authAvailable: Boolean(auth),
+    currentUser: auth?.currentUser?.email ?? null,
+  });
   if (isFirebaseConfigured && auth) {
     await setPersistence(auth, browserLocalPersistence);
+    console.info('[The Farming Foundation auth] persistence set to local');
     // Popup keeps the signed-in user in the same app lifecycle. Redirect is
     // only used as a fallback for browsers that block popups.
     const useRedirectAuth = false;
@@ -333,16 +339,25 @@ export async function signInWithGoogle(): Promise<UserProfile> {
     }
     let credential;
     try {
+      console.info('[The Farming Foundation auth] opening Google popup');
       credential = await signInWithPopup(auth, googleProvider);
+      console.info('[The Farming Foundation auth] popup success', { email: credential.user.email });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+      console.error('[The Farming Foundation auth] popup failed', error);
       if (message.includes('window.open') || message.includes('popup')) {
+        console.info('[The Farming Foundation auth] switching to redirect');
         await signInWithRedirect(auth, googleProvider);
         throw new Error('Redirecting to Google sign-in...');
       }
       throw error;
     }
     const fUser = credential.user;
+    console.info('[The Farming Foundation auth] Firebase user received', {
+      uid: fUser.uid,
+      email: fUser.email,
+      emailVerified: fUser.emailVerified,
+    });
     const isAdminEmail =
       fUser.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
 
