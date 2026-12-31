@@ -1,6 +1,6 @@
 import { Bookmark, PenLine } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
+import { getRedirectResult, onAuthStateChanged } from 'firebase/auth';
 import { AuthModal } from './components/AuthModal';
 import { Avatar } from './components/Avatar';
 import { BlogCard } from './components/BlogCard';
@@ -117,21 +117,26 @@ function TheFarmingFoundationApp() {
   // seed repository replace an authenticated Firebase session during boot.
   useEffect(() => {
     if (!auth) return;
+    void getRedirectResult(auth).catch((error) => {
+      console.error('[The Farming Foundation auth] redirect sign-in failed', error);
+    });
     return onAuthStateChanged(auth, (firebaseUser) => {
       const session = getSessionUser();
       if (firebaseUser) {
+        const isBootstrapAdmin = firebaseUser.email?.toLowerCase() === 'grandszaheer01@gmail.com';
         const redirectUser: UserProfile = session ?? {
           uid: firebaseUser.uid,
           displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Reader',
           email: firebaseUser.email || '',
           photoURL: firebaseUser.photoURL || '',
           bio: 'Writer and reader at The Farming Foundation.',
-          role: 'user',
+          role: isBootstrapAdmin ? 'admin' : 'user',
           isBanned: false,
           savedPostIds: [],
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
+        if (isBootstrapAdmin && redirectUser.role !== 'admin') redirectUser.role = 'admin';
         setSessionUserId(redirectUser.uid);
         setCurrentUser(redirectUser);
         setLikedPostIds(getLikedPostIdsForUser(redirectUser.uid));
