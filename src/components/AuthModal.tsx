@@ -49,7 +49,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
         onSuccess(res.user, `Signed in as ${res.user.displayName}.`);
       } else {
         const res = await registerWithEmail(displayName, email, password);
-        onSuccess(res.user, `Welcome to Folio, ${res.user.displayName}.`);
+        onSuccess(res.user, `Welcome to The Farming Foundation, ${res.user.displayName}.`);
       }
       setDisplayName('');
       setEmail('');
@@ -82,7 +82,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <img
-              src="/auth-logo-v2.png"
+              src="/logodarkauthpage.png"
               alt="The Farming Foundation"
               className="mb-2 aspect-[16/9] h-auto w-full max-w-[120px] rounded-xl object-contain object-left"
             />
@@ -90,7 +90,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               id="auth-modal-title"
               className="font-serif text-2xl font-bold text-[#1A1A1A]"
             >
-              {mode === 'signin' ? 'Welcome back' : 'Join Folio'}
+              {mode === 'signin' ? 'Welcome back' : 'Join The Farming Foundation'}
             </h2>
             <p className="mt-1 text-sm text-[#6B6B6B]">
               {mode === 'signin'

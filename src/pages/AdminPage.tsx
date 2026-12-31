@@ -140,7 +140,7 @@ export function AdminPage({
             className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B6B6B] transition hover:text-[#1A1A1A]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Return to Folio
+            Return to The Farming Foundation
           </button>
 
           <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1A1A1A] text-white">
@@ -246,7 +246,7 @@ export function AdminPage({
             </div>
             <div>
               <h1 className="font-serif text-xl font-bold text-[#1A1A1A]">
-                Folio Admin Console
+                The Farming Foundation Admin Console
               </h1>
               <button type="button" onClick={() => void onRefresh()} className="mt-2 rounded-full border border-[#ECEAE4] px-3 py-1.5 text-xs font-semibold text-[#6B6B6B] hover:bg-[#F9F8F6]">
                 Refresh data

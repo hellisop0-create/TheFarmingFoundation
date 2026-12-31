@@ -50,7 +50,7 @@ export const SEED_USERS: UserProfile[] = [
     displayName: 'Editorial Admin',
     email: 'admin@blog.com',
     photoURL: '',
-    bio: 'Managing editor overseeing community submissions and quality standards at Folio.',
+    bio: 'Managing editor overseeing community submissions and quality standards at The Farming Foundation.',
     role: 'admin',
     isBanned: false,
     savedPostIds: [],

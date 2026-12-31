@@ -247,7 +247,7 @@ export function BlogDetailPage({
             {post.authorName}
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-[#6B6B6B]">
-            {post.authorBio || 'Contributing writer on Folio.'}
+            {post.authorBio || 'Contributing writer at The Farming Foundation.'}
           </p>
         </div>
       </section>

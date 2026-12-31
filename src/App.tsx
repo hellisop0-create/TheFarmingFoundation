@@ -125,7 +125,7 @@ function FolioApp() {
           displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Reader',
           email: firebaseUser.email || '',
           photoURL: firebaseUser.photoURL || '',
-          bio: 'Writer and reader on Folio.',
+          bio: 'Writer and reader at The Farming Foundation.',
           role: 'user',
           isBanned: false,
           savedPostIds: [],
@@ -526,7 +526,7 @@ function FolioApp() {
             onClick={() => navigate({ page: 'home' })}
             className="flex items-center whitespace-nowrap shrink-0"
           >
-            <img src="/logosite.png" alt="The Farming Foundation" className="h-16 w-auto object-contain sm:h-14" />
+            <img src="/logodarkhome.png" alt="The Farming Foundation" className="h-16 w-auto object-contain sm:h-14" />
           </button>
 
           <nav

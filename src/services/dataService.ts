@@ -206,7 +206,7 @@ export async function initializeDataLayer(): Promise<{
               displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Reader',
               email: firebaseUser.email || '',
               photoURL: firebaseUser.photoURL || '',
-              bio: 'Writer and reader on Folio.',
+              bio: 'Writer and reader at The Farming Foundation.',
               createdAt: new Date().toISOString(),
             });
             console.info('[Folio data] created missing public profile', { uid: firebaseUser.uid });
@@ -348,7 +348,7 @@ export async function signInWithGoogle(): Promise<UserProfile> {
       displayName: fUser.displayName || fUser.email?.split('@')[0] || 'Reader',
       email: fUser.email || '',
       photoURL: fUser.photoURL || '',
-      bio: 'Writer and reader on Folio.',
+      bio: 'Writer and reader at The Farming Foundation.',
       role: isAdminEmail ? 'admin' : 'user',
       isBanned: false,
       savedPostIds: [],
@@ -454,7 +454,7 @@ export async function signInWithEmail(
         displayName: fUser.displayName || email.split('@')[0],
         email: fUser.email || email,
         photoURL: fUser.photoURL || '',
-        bio: 'Writer and reader on Folio.',
+        bio: 'Writer and reader at The Farming Foundation.',
         role:
           email === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()
             ? 'admin'
@@ -522,7 +522,7 @@ export async function registerWithEmail(
         displayName,
         email,
         photoURL: '',
-        bio: 'New writer and reader on Folio.',
+        bio: 'New writer and reader at The Farming Foundation.',
         role: 'user',
         isBanned: false,
         savedPostIds: [],
@@ -568,7 +568,7 @@ export async function registerWithEmail(
     displayName,
     email,
     photoURL: '',
-    bio: 'New writer and reader on Folio.',
+    bio: 'New writer and reader at The Farming Foundation.',
     role: 'user',
     isBanned: false,
     savedPostIds: [],

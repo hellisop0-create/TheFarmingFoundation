@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
               onClick={() => window.location.reload()}
               className="mt-6 rounded-full bg-[#1A1A1A] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#333333]"
             >
-              Reload Folio
+              Reload The Farming Foundation
             </button>
           </div>
         </div>
