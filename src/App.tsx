@@ -117,7 +117,11 @@ function TheFarmingFoundationApp() {
   // seed repository replace an authenticated Firebase session during boot.
   useEffect(() => {
     if (!auth) return;
-    void getRedirectResult(auth).catch((error) => {
+    void getRedirectResult(auth).then((result) => {
+      console.info('[The Farming Foundation auth] redirect result', {
+        user: result?.user?.email ?? null,
+      });
+    }).catch((error) => {
       console.error('[The Farming Foundation auth] redirect sign-in failed', error);
     });
     return onAuthStateChanged(auth, (firebaseUser) => {

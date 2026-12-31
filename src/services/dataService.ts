@@ -5,6 +5,8 @@ import {
   signInWithRedirect,
   signOut as firebaseSignOut,
   updateProfile,
+  setPersistence,
+  browserLocalPersistence,
 } from 'firebase/auth';
 import {
   collection,
@@ -315,6 +317,7 @@ function isUsingLiveFirebaseUser(user: UserProfile | null): boolean {
 export async function signInWithGoogle(): Promise<UserProfile> {
   ensureSeeded();
   if (isFirebaseConfigured && auth) {
+    await setPersistence(auth, browserLocalPersistence);
     // Popup keeps the signed-in user in the same app lifecycle. Redirect is
     // only used as a fallback for browsers that block popups.
     const useRedirectAuth = false;
