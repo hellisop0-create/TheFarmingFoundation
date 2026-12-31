@@ -698,7 +698,16 @@ export async function uploadCoverImage(file: File, userId: string): Promise<stri
       method: 'POST',
       body: form,
     });
-    if (!response.ok) throw new Error(`Cloudinary upload failed (${response.status}).`);
+    if (!response.ok) {
+      let detail = '';
+      try {
+        const errorBody = (await response.json()) as { error?: { message?: string } };
+        detail = errorBody.error?.message || '';
+      } catch {
+        detail = await response.text().catch(() => '');
+      }
+      throw new Error(`Cloudinary upload failed (${response.status})${detail ? `: ${detail}` : '.'}`);
+    }
     const data = (await response.json()) as { secure_url?: string };
     if (!data.secure_url) throw new Error('Cloudinary did not return an image URL.');
     return data.secure_url;
@@ -724,6 +733,12 @@ export async function uploadCoverImage(file: File, userId: string): Promise<stri
     reader.onerror = () => reject(new Error('Could not read selected image.'));
     reader.readAsDataURL(file);
   });
+}
+
+export async function deleteCloudinaryImage(url: string): Promise<void> {
+  if (!url.includes('res.cloudinary.com/')) return;
+  const response = await fetch('/api/cloudinary-delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+  if (!response.ok) throw new Error('Cloudinary image deletion failed.');
 }
 
 // Post CRUD
@@ -844,6 +859,7 @@ export async function deletePostById(
       console.warn('Firestore delete skipped:', err);
     }
   }
+  await deleteCloudinaryImage(existing.coverImage).catch((err) => console.warn('Cloudinary post image deletion skipped:', err));
   const nextPosts = getLocalPosts().filter((p) => p.id !== postId);
   safeWriteJson(STORAGE_KEYS.posts, nextPosts);
 

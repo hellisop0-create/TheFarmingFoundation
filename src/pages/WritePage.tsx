@@ -21,6 +21,7 @@ import {
   loadEditorDraft,
   saveEditorDraft,
   uploadCoverImage,
+  deleteCloudinaryImage,
   type SavePostInput,
 } from '../services/dataService';
 import { CATEGORY_TOPICS, POST_CATEGORIES, TOPIC_SUBTOPICS, type BlogPost, type PostCategory, type UserProfile } from '../types';
@@ -213,6 +214,7 @@ export function WritePage({
     setUploading(true);
     try {
       const url = await uploadCoverImage(file, currentUser?.uid ?? 'guest');
+      if (coverImage && coverImage !== url) await deleteCloudinaryImage(coverImage).catch(() => undefined);
       setCoverImage(url);
       onNotify('Cover image updated.', 'success');
     } catch (err) {
