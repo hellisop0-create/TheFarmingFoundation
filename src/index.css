@@ -120,7 +120,7 @@
 }
 
 /* Rich editorial reading prose */
-.folio-prose h1 {
+.tff-prose h1 {
   font-family: var(--font-serif);
   font-size: 1.65rem;
   line-height: 1.3;
@@ -130,7 +130,7 @@
   margin-bottom: 0.75rem;
 }
 
-.folio-prose h2 {
+.tff-prose h2 {
   font-family: var(--font-serif);
   font-size: 1.3rem;
   line-height: 1.35;
@@ -140,7 +140,7 @@
   margin-bottom: 0.65rem;
 }
 
-.folio-prose p {
+.tff-prose p {
   font-family: var(--font-serif);
   font-size: 1rem;
   line-height: 1.85;
@@ -148,7 +148,7 @@
   margin-bottom: 1.25rem;
 }
 
-.folio-prose blockquote {
+.tff-prose blockquote {
   font-family: var(--font-serif);
   font-style: italic;
   font-size: 1.05rem;
@@ -160,7 +160,7 @@
   margin: 1.5rem 0;
 }
 
-.folio-prose ul {
+.tff-prose ul {
   list-style-type: disc;
   padding-left: 1.5rem;
   margin-bottom: 1.25rem;
@@ -169,7 +169,7 @@
   color: #262626;
 }
 
-.folio-prose ol {
+.tff-prose ol {
   list-style-type: decimal;
   padding-left: 1.5rem;
   margin-bottom: 1.25rem;
@@ -178,11 +178,11 @@
   color: #262626;
 }
 
-.folio-prose li {
+.tff-prose li {
   margin-bottom: 0.4rem;
 }
 
-.folio-prose code {
+.tff-prose code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.875rem;
   background-color: #F2F0EB;
@@ -192,36 +192,36 @@
 }
 
 /* The writing surface mirrors the published article while staying editable. */
-.folio-editor {
+.tff-editor {
   font-family: var(--font-serif);
   font-size: 1rem;
   line-height: 1.85;
 }
 
-.folio-editor h1,
-.folio-editor h2,
-.folio-editor p,
-.folio-editor blockquote,
-.folio-editor ul,
-.folio-editor ol {
+.tff-editor h1,
+.tff-editor h2,
+.tff-editor p,
+.tff-editor blockquote,
+.tff-editor ul,
+.tff-editor ol {
   margin: 0.65rem 0;
 }
 
-.folio-editor h1 {
+.tff-editor h1 {
   font-family: var(--font-serif);
   font-size: 1.65rem;
   line-height: 1.3;
   font-weight: 700;
 }
 
-.folio-editor h2 {
+.tff-editor h2 {
   font-family: var(--font-serif);
   font-size: 1.3rem;
   line-height: 1.35;
   font-weight: 700;
 }
 
-.folio-editor blockquote {
+.tff-editor blockquote {
   padding: 0.75rem 1rem;
   border-left: 3px solid #E05A47;
   border-radius: 0.75rem;
@@ -229,9 +229,9 @@
   font-style: italic;
 }
 
-.folio-editor ul { list-style: disc; padding-left: 1.5rem; }
-.folio-editor ol { list-style: decimal; padding-left: 1.5rem; }
-.folio-editor code {
+.tff-editor ul { list-style: disc; padding-left: 1.5rem; }
+.tff-editor ol { list-style: decimal; padding-left: 1.5rem; }
+.tff-editor code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.875rem;
   background: #F2F0EB;

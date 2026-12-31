@@ -4,7 +4,7 @@ export const SEED_USERS: UserProfile[] = [
   {
     uid: 'user_clara',
     displayName: 'Clara Bennett',
-    email: 'clara@folio.press',
+    email: 'clara@thefarmingfoundation.org',
     photoURL: '',
     bio: 'Editorial designer writing about print craft, calm software, and visual hierarchy.',
     role: 'user',
@@ -15,7 +15,7 @@ export const SEED_USERS: UserProfile[] = [
   {
     uid: 'user_nadia',
     displayName: 'Nadia Patel',
-    email: 'nadia@folio.press',
+    email: 'nadia@thefarmingfoundation.org',
     photoURL: '',
     bio: 'Independent engineer focused on local-first software, tools for thought, and durable web architecture.',
     role: 'user',
@@ -26,7 +26,7 @@ export const SEED_USERS: UserProfile[] = [
   {
     uid: 'user_kenji',
     displayName: 'Kenji Takahashi',
-    email: 'kenji@folio.press',
+    email: 'kenji@thefarmingfoundation.org',
     photoURL: '',
     bio: 'Travel essayist and architectural photographer documenting quiet craft workshops across East Asia.',
     role: 'user',
@@ -37,7 +37,7 @@ export const SEED_USERS: UserProfile[] = [
   {
     uid: 'user_marcus',
     displayName: 'Marcus Hale',
-    email: 'marcus@folio.press',
+    email: 'marcus@thefarmingfoundation.org',
     photoURL: '',
     bio: 'Former magazine publisher writing about independent media economics and long-horizon businesses.',
     role: 'user',
@@ -46,7 +46,7 @@ export const SEED_USERS: UserProfile[] = [
     createdAt: '2026-10-05T15:40:00.000Z',
   },
   {
-    uid: 'admin_folio',
+    uid: 'admin_thefarmingfoundation',
     displayName: 'Editorial Admin',
     email: 'admin@blog.com',
     photoURL: '',

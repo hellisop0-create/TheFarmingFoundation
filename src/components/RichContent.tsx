@@ -47,7 +47,7 @@ export function RichContent({ content }: RichContentProps) {
       .replace(/<script[\s\S]*?<\/script>/gi, '')
       .replace(/\son\w+=("[^"]*"|'[^']*')/gi, '')
       .replace(/javascript:/gi, '');
-    return <div className="folio-prose" dangerouslySetInnerHTML={{ __html: safe }} />;
+    return <div className="tff-prose" dangerouslySetInnerHTML={{ __html: safe }} />;
   }
   const blocks = parseMarkdownBlocks(content);
 
@@ -56,7 +56,7 @@ export function RichContent({ content }: RichContentProps) {
   }
 
   return (
-    <div className="folio-prose">
+    <div className="tff-prose">
       {blocks.map((block, index) => {
         if (block.type === 'h1') {
           return <h1 key={index}>{renderInline(block.lines[0])}</h1>;

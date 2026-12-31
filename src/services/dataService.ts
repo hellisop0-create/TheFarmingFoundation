@@ -42,15 +42,15 @@ import type {
 import { buildExcerptFallback, estimateReadTime, sanitizeImageUrl } from '../utils/blogLogic';
 
 const STORAGE_KEYS = {
-  posts: 'folio_posts_v1',
-  users: 'folio_users_v1',
-  comments: 'folio_comments_v1',
-  reports: 'folio_reports_v1',
-  likes: 'folio_likes_v1', // Record<uid, string[]>
-  views: 'folio_views_v1', // Record<viewerId, string[]>
-  sessionUserId: 'folio_session_uid_v1',
-  activeDraft: 'folio_editor_draft_v1',
-  demoPasswords: 'folio_demo_passwords_v1',
+  posts: 'tff_posts_v1',
+  users: 'tff_users_v1',
+  comments: 'tff_comments_v1',
+  reports: 'tff_reports_v1',
+  likes: 'tff_likes_v1', // Record<uid, string[]>
+  views: 'tff_views_v1', // Record<viewerId, string[]>
+  sessionUserId: 'tff_session_uid_v1',
+  activeDraft: 'tff_editor_draft_v1',
+  demoPasswords: 'tff_demo_passwords_v1',
 } as const;
 
 const ADMIN_EMAIL_FALLBACK = 'admin@blog.com';
@@ -185,7 +185,7 @@ export async function initializeDataLayer(): Promise<{
   // Firebase is usable as soon as the SDK initialized; individual reads below
   // handle their own security-rule failures.
   let firebaseReady = Boolean(isFirebaseConfigured && db);
-  console.info('[Folio data] initialize', {
+  console.info('[The Farming Foundation data] initialize', {
     firebaseConfigured: isFirebaseConfigured,
     firestoreReady: Boolean(db),
     authUser: auth?.currentUser?.uid ?? null,
@@ -209,13 +209,13 @@ export async function initializeDataLayer(): Promise<{
               bio: 'Writer and reader at The Farming Foundation.',
               createdAt: new Date().toISOString(),
             });
-            console.info('[Folio data] created missing public profile', { uid: firebaseUser.uid });
+            console.info('[The Farming Foundation data] created missing public profile', { uid: firebaseUser.uid });
           } else if (!(existingProfile.data() as { email?: string }).email && firebaseUser.email) {
             await updateDoc(profileRef, { email: firebaseUser.email.slice(0, 160) });
-            console.info('[Folio data] added missing public profile email', { uid: firebaseUser.uid });
+            console.info('[The Farming Foundation data] added missing public profile email', { uid: firebaseUser.uid });
           }
         } catch (error) {
-          console.error('[Folio data] public profile auto-create failed', error);
+          console.error('[The Farming Foundation data] public profile auto-create failed', error);
         }
       })();
     }
@@ -233,7 +233,7 @@ export async function initializeDataLayer(): Promise<{
         limit(50),
       );
       const snap = await getDocs(q);
-      console.info('[Folio data] published posts read', { count: snap.size });
+      console.info('[The Farming Foundation data] published posts read', { count: snap.size });
       if (!snap.empty) {
         const remote = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<BlogPost, 'id'>) }));
         const map = new Map<string, BlogPost>();
@@ -243,7 +243,7 @@ export async function initializeDataLayer(): Promise<{
         safeWriteJson(STORAGE_KEYS.posts, merged);
       }
     } catch (error) {
-      console.error('[Folio data] published posts read failed', error);
+      console.error('[The Farming Foundation data] published posts read failed', error);
       // Quietly continue with local seed dataset when rules/network restrict guest read
     }
 
@@ -252,7 +252,7 @@ export async function initializeDataLayer(): Promise<{
     // local cache when the collection is readable.
     try {
       const usersSnap = await getDocs(collection(db, 'users'));
-      console.info('[Folio data] private users read', { count: usersSnap.size });
+      console.info('[The Farming Foundation data] private users read', { count: usersSnap.size });
       if (!usersSnap.empty) {
         const remoteUsers = usersSnap.docs.map((d) => ({
           uid: d.id,
@@ -266,14 +266,14 @@ export async function initializeDataLayer(): Promise<{
         return { firebaseReady, posts: getLocalPosts(), users: mergedUsers, reports };
       }
     } catch (error) {
-      console.error('[Folio data] private users read failed', error);
+      console.error('[The Farming Foundation data] private users read failed', error);
       // The local demo admin is not a Firebase-authenticated admin, so the
       // private users collection can be denied. Public profiles still expose
       // every registered author's identity and let the admin directory show
       // the full account list in local/staging mode.
       try {
         const profilesSnap = await getDocs(collection(db, 'publicProfiles'));
-        console.info('[Folio data] public profiles read', { count: profilesSnap.size });
+        console.info('[The Farming Foundation data] public profiles read', { count: profilesSnap.size });
         if (!profilesSnap.empty) {
           const profileUsers: UserProfile[] = profilesSnap.docs.map((d) => {
             const data = d.data() as Partial<UserProfile>;
@@ -298,7 +298,7 @@ export async function initializeDataLayer(): Promise<{
           return { firebaseReady, posts: getLocalPosts(), users: mergedUsers, reports };
         }
       } catch (error) {
-        console.error('[Folio data] public profiles read failed', error);
+        console.error('[The Farming Foundation data] public profiles read failed', error);
         // Keep local users available when both directory reads are restricted.
       }
     }
@@ -725,7 +725,7 @@ export async function savePost(user: UserProfile, input: SavePostInput): Promise
   const now = new Date().toISOString();
   const posts = getLocalPosts();
   const existing = input.editPostId ? posts.find((p) => p.id === input.editPostId) : undefined;
-  console.info('[Folio data] save post attempt', {
+  console.info('[The Farming Foundation data] save post attempt', {
     postId: input.editPostId ?? '(new)',
     status: input.status,
     category: input.category,
@@ -777,7 +777,7 @@ export async function savePost(user: UserProfile, input: SavePostInput): Promise
       };
       await setDoc(doc(db, 'posts', post.id), firestorePayload);
     } catch (err) {
-      console.error('[Folio data] Firestore savePost failed; kept locally', err, {
+      console.error('[The Farming Foundation data] Firestore savePost failed; kept locally', err, {
         postId: post.id,
         status: post.status,
         authorId: post.authorId,
@@ -863,7 +863,7 @@ export async function incrementPostView(postId: string): Promise<BlogPost[]> {
 }
 
 function getAnonymousViewerId(): string {
-  const key = 'folio_anonymous_viewer_v1';
+  const key = 'tff_anonymous_viewer_v1';
   let id = window.localStorage.getItem(key);
   if (!id) {
     id = `guest_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`;

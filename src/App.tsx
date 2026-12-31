@@ -58,7 +58,7 @@ function readInitialRoute(): AppRoute {
   return { page: 'home' };
 }
 
-function FolioApp() {
+function TheFarmingFoundationApp() {
   const [route, setRoute] = useState<AppRoute>(() => readInitialRoute());
   const [posts, setPosts] = useState<BlogPost[]>(() => getLocalPosts());
   const [users, setUsers] = useState<UserProfile[]>(() => getLocalUsers());
@@ -497,7 +497,7 @@ function FolioApp() {
           onExitAdmin={() => navigate({ page: 'home' })}
           onRefresh={async () => {
             const data = await initializeDataLayer();
-            console.info('[Folio admin] refresh result', {
+            console.info('[The Farming Foundation admin] refresh result', {
               posts: data.posts.length,
               pendingPosts: data.posts.filter((post) => post.status === 'pending').length,
               users: data.users.length,
@@ -758,7 +758,7 @@ function FolioApp() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <FolioApp />
+      <TheFarmingFoundationApp />
     </ErrorBoundary>
   );
 }

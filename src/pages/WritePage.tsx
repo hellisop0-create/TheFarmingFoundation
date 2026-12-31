@@ -547,7 +547,7 @@ export function WritePage({
               suppressContentEditableWarning
               onInput={(e) => setContent(e.currentTarget.innerHTML)}
               aria-label="Article body"
-              className="folio-editor min-h-[280px] w-full overflow-y-auto rounded-2xl border border-[#ECEAE4] bg-[#F9F8F6] px-4 py-4 text-[#1A1A1A] empty:before:text-[#8E8A82] focus:border-[#E05A47] focus:bg-white focus:outline-none"
+              className="tff-editor min-h-[280px] w-full overflow-y-auto rounded-2xl border border-[#ECEAE4] bg-[#F9F8F6] px-4 py-4 text-[#1A1A1A] empty:before:text-[#8E8A82] focus:border-[#E05A47] focus:bg-white focus:outline-none"
             />
         </div>
 

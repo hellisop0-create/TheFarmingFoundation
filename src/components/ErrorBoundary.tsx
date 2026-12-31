@@ -13,7 +13,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('Folio ErrorBoundary caught:', error, info);
+    console.error('The Farming Foundation ErrorBoundary caught:', error, info);
   }
 
   render() {

@@ -1,5 +1,5 @@
 {
-  "name": "Folio",
+  "name": "The Farming Foundation",
   "description": "A warm, mobile-first editorial blogging community for thoughtful essays, stories, and discovery.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
