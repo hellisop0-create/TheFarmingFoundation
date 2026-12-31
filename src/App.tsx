@@ -572,7 +572,15 @@ function FolioApp() {
                 <Avatar name={currentUser.displayName} src={currentUser.photoURL} size="xs" />
                 <span className="max-w-[96px] truncate">{currentUser.displayName.split(' ')[0]}</span>
               </button>
-            ) : null}
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(true)}
+                className="inline-flex items-center rounded-full border border-[#E05A47] bg-white px-4 py-2 text-xs font-semibold text-[#C94A38] transition hover:!border-[#E05A47] hover:!bg-[#E05A47] hover:!text-white focus-visible:!border-[#E05A47] focus-visible:!bg-[#E05A47] focus-visible:!text-white focus-visible:outline-none"
+              >
+                Sign In
+              </button>
+            )}
           </div>
         </div>
       </header>

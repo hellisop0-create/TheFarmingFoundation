@@ -62,7 +62,7 @@ export function HomePage({
     <div className="animate-fade-up space-y-6 pb-28">
       <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
+          <div className="lg:hidden">
             <h1 className="font-serif text-3xl font-bold tracking-tight text-[#1A1A1A] sm:text-4xl [text-wrap:balance]">
               {exploreMode ? 'Explore essays' : 'Good stories, quietly told.'}
             </h1>
@@ -113,7 +113,7 @@ export function HomePage({
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B6B6B]" />
           <input
-            type="search"
+            type="text"
             value={searchQuery}
             autoFocus={exploreMode}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -134,11 +134,11 @@ export function HomePage({
         </div>
 
         {/* Category → topic → sub-topic filters */}
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B6B6B]">Categories</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B6B6B] lg:hidden">Categories</p>
         <div
           role="tablist"
           aria-label="Filter by category"
-          className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:px-0"
+          className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:px-0 lg:hidden"
         >
           {ALL_CATEGORIES.map((cat) => {
             const active = category === cat;
@@ -162,7 +162,7 @@ export function HomePage({
         </div>
 
         {category !== 'All' && (
-          <div>
+          <div className="lg:hidden">
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#6B6B6B]">Topics</p>
           <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             {['All', ...(CATEGORY_TOPICS[category] ?? [])].map((item) => (
@@ -175,7 +175,7 @@ export function HomePage({
           </div>
         )}
         {category !== 'All' && topic !== 'All' && (TOPIC_SUBTOPICS[topic] ?? []).length > 0 && (
-          <div>
+          <div className="lg:hidden">
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#6B6B6B]">Sub topics</p>
           <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             {['All', ...(topic === 'All' ? [] : (TOPIC_SUBTOPICS[topic] ?? []))].map((item) => (
@@ -212,6 +212,8 @@ export function HomePage({
       </div>
 
       {/* Results */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_230px] lg:items-start">
+      <section>
       {filteredPosts.length === 0 ? (
         <div className="rounded-3xl border border-[#ECEAE4] bg-white px-6 py-14 text-center">
           <p className="font-serif text-lg font-bold text-[#1A1A1A]">No stories match yet</p>
@@ -256,6 +258,45 @@ export function HomePage({
           )}
         </div>
       )}
+      </section>
+      <aside className="hidden space-y-4 lg:block lg:sticky lg:top-6">
+        <div className="rounded-3xl border border-[#ECEAE4] bg-white p-5">
+          <h2 className="font-serif text-lg font-bold text-[#1A1A1A]">Browse categories</h2>
+          <div className="mt-4 space-y-1">
+            {ALL_CATEGORIES.map((item) => (
+              <button key={item} type="button" onClick={() => { setCategory(item); setTopic('All'); setSubTopic('All'); }} className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${category === item ? 'bg-[#E05A47]/10 text-[#C94A38]' : 'text-[#6B6B6B] hover:bg-[#F9F8F6] hover:text-[#1A1A1A]'}`}>
+                {item}<span>{item === 'All' ? filteredPosts.length : posts.filter((post) => post.status === 'published' && post.category === item).length}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {category !== 'All' && (
+          <div className="rounded-3xl border border-[#ECEAE4] bg-white p-5">
+            <h2 className="font-serif text-lg font-bold text-[#1A1A1A]">Topics</h2>
+            <div className="mt-4 space-y-1">
+              {['All', ...(CATEGORY_TOPICS[category] ?? [])].map((item) => (
+                <button key={item} type="button" onClick={() => { setTopic(item); setSubTopic('All'); }} className={`flex w-full rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${topic === item ? 'bg-[#E05A47]/10 text-[#C94A38]' : 'text-[#6B6B6B] hover:bg-[#F9F8F6] hover:text-[#1A1A1A]'}`}>
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {category !== 'All' && topic !== 'All' && (TOPIC_SUBTOPICS[topic] ?? []).length > 0 && (
+          <div className="rounded-3xl border border-[#ECEAE4] bg-white p-5">
+            <h2 className="font-serif text-lg font-bold text-[#1A1A1A]">Sub-topics</h2>
+            <div className="mt-4 space-y-1">
+              {['All', ...(TOPIC_SUBTOPICS[topic] ?? [])].map((item) => (
+                <button key={item} type="button" onClick={() => setSubTopic(item)} className={`flex w-full rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${subTopic === item ? 'bg-[#E05A47]/10 text-[#C94A38]' : 'text-[#6B6B6B] hover:bg-[#F9F8F6] hover:text-[#1A1A1A]'}`}>
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {popularTags.length > 0 && <div className="rounded-3xl border border-[#ECEAE4] bg-white p-5"><h2 className="font-serif text-lg font-bold text-[#1A1A1A]">Popular topics</h2><div className="mt-4 flex flex-wrap gap-2">{popularTags.map((tag) => <button key={tag} type="button" onClick={() => setSearchQuery(tag)} className="rounded-full bg-[#F1EFEA] px-3 py-1 text-xs font-medium text-[#1A1A1A] hover:bg-[#E05A47]/15 hover:text-[#C94A38]">#{tag}</button>)}</div></div>}
+      </aside>
+      </div>
     </div>
   );
 }
