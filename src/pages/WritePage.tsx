@@ -214,7 +214,7 @@ export function WritePage({
     setUploading(true);
     try {
       const url = await uploadCoverImage(file, currentUser?.uid ?? 'guest');
-      if (coverImage && coverImage !== url) await deleteCloudinaryImage(coverImage).catch(() => undefined);
+      if (coverImage && coverImage !== url) await deleteCloudinaryImage(coverImage).catch((error) => console.error('Old cover deletion failed:', error));
       setCoverImage(url);
       onNotify('Cover image updated.', 'success');
     } catch (err) {

@@ -738,7 +738,12 @@ export async function uploadCoverImage(file: File, userId: string): Promise<stri
 export async function deleteCloudinaryImage(url: string): Promise<void> {
   if (!url.includes('res.cloudinary.com/')) return;
   const response = await fetch('/api/cloudinary-delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
-  if (!response.ok) throw new Error('Cloudinary image deletion failed.');
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error('[The Farming Foundation] Cloudinary delete failed', { url, status: response.status, detail });
+    throw new Error(`Cloudinary image deletion failed (${response.status}).`);
+  }
+  console.info('[The Farming Foundation] Cloudinary image deleted', { url });
 }
 
 // Post CRUD
