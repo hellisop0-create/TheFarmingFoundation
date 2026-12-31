@@ -687,6 +687,23 @@ export async function uploadCoverImage(file: File, userId: string): Promise<stri
     throw new Error('Image must be smaller than 5 MB.');
   }
 
+  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string | undefined;
+  const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET as string | undefined;
+  if (cloudName && uploadPreset) {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('upload_preset', uploadPreset);
+    form.append('folder', `the-farming-foundation/${userId}`);
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+      method: 'POST',
+      body: form,
+    });
+    if (!response.ok) throw new Error(`Cloudinary upload failed (${response.status}).`);
+    const data = (await response.json()) as { secure_url?: string };
+    if (!data.secure_url) throw new Error('Cloudinary did not return an image URL.');
+    return data.secure_url;
+  }
+
   if (isFirebaseConfigured && storage && auth?.currentUser) {
     try {
       const path = `covers/${userId}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
