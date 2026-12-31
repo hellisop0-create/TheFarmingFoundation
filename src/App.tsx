@@ -520,7 +520,7 @@ function FolioApp() {
 
       {/* Clean Editorial Top Bar (3-zone contract) */}
       <header className="relative z-40 border-b border-[#ECEAE4]/80 bg-[#F9F8F6]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
+        <div className="relative mx-auto flex max-w-5xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
           <button
             type="button"
             onClick={() => navigate({ page: 'home' })}
@@ -531,14 +531,13 @@ function FolioApp() {
 
           <nav
             aria-label="Desktop navigation"
-            className="hidden items-center gap-6 text-sm font-medium text-[#6B6B6B] md:flex"
+            className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-6 text-sm font-medium text-[#6B6B6B] md:flex"
           >
             {(
               [
                 ['home', 'Stories'],
                 ['explore', 'Explore'],
                 ['saved', 'Saved'],
-                ['profile', 'Profile'],
               ] as const
             ).map(([page, label]) => (
               <button
@@ -555,6 +554,14 @@ function FolioApp() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => navigate({ page: 'write' })}
+              className="hidden items-center gap-1.5 rounded-full bg-[#E05A47] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#C94A38] md:inline-flex"
+            >
+              <PenLine className="h-3.5 w-3.5" />
+              Post a blog
+            </button>
             {currentUser ? (
               <button
                 type="button"

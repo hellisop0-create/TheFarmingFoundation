@@ -43,7 +43,7 @@ export function BottomNav({ activePage, onNavigate }: BottomNavProps) {
   return (
     <nav
       aria-label="Primary navigation"
-      className="fixed bottom-0 left-0 right-0 z-50 mx-auto mb-4 flex w-[calc(100%-2rem)] max-w-md items-center justify-between rounded-full border border-[#ECEAE4] bg-white/90 px-3 py-1.5 shadow-lg shadow-black/[0.08] backdrop-blur-md"
+      className="fixed bottom-0 left-0 right-0 z-50 mx-auto mb-4 flex w-[calc(100%-2rem)] max-w-md items-center justify-between rounded-full border border-[#ECEAE4] bg-white/90 px-3 py-1.5 shadow-lg shadow-black/[0.08] backdrop-blur-md md:hidden"
     >
       {navBtn('home', 'Home', Home, activePage === 'home' || activePage === 'detail')}
       {navBtn('explore', 'Explore', Search, activePage === 'explore')}
