@@ -1,5 +1,6 @@
 import { Flag, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { useEffect, useState, type FormEvent } from 'react';
 import { REPORT_REASONS } from '../types';
 import { CustomDropdown } from './CustomDropdown';
 
@@ -14,6 +15,15 @@ export function ReportModal({ open, postTitle, onClose, onSubmit }: ReportModalP
   const [reason, setReason] = useState<string>(REPORT_REASONS[0]);
   const [details, setDetails] = useState('');
 
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
   if (!open) return null;
 
   const handleSubmit = (e: FormEvent) => {
@@ -24,7 +34,7 @@ export function ReportModal({ open, postTitle, onClose, onSubmit }: ReportModalP
     onClose();
   };
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
       role="dialog"
@@ -100,6 +110,7 @@ export function ReportModal({ open, postTitle, onClose, onSubmit }: ReportModalP
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

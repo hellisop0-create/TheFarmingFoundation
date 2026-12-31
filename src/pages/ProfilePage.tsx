@@ -5,6 +5,8 @@ import {
   Eye,
   FileText,
   Heart,
+  MessageCircle,
+  Share2,
   LogOut,
   PenLine,
   Send,
@@ -12,21 +14,24 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Avatar } from '../components/Avatar';
 import { BlogCard } from '../components/BlogCard';
 import { CoverImage } from '../components/CoverImage';
-import type { BlogPost, ProfileTab, UserProfile } from '../types';
+import type { BlogComment, BlogPost, ProfileTab, UserProfile } from '../types';
 import { formatCompactNumber, formatShortDate } from '../utils/blogLogic';
 
 interface ProfilePageProps {
   currentUser: UserProfile | null;
   posts: BlogPost[];
+  comments: BlogComment[];
   likedPostIds: string[];
   initialTab?: ProfileTab;
   onOpenPost: (postId: string) => void;
   onEditPost: (postId: string) => void;
   onDeletePost: (postId: string) => void;
+  onDeleteComment: (postId: string, commentId: string) => Promise<void>;
   onSubmitDraft: (post: BlogPost) => void;
   onUpdateProfile: (patch: { displayName: string; bio: string; photoURL: string }) => Promise<void>;
   onSignOut: () => void;
@@ -37,11 +42,13 @@ interface ProfilePageProps {
 export function ProfilePage({
   currentUser,
   posts,
+  comments,
   likedPostIds,
   initialTab = 'overview',
   onOpenPost,
   onEditPost,
   onDeletePost,
+  onDeleteComment,
   onSubmitDraft,
   onUpdateProfile,
   onSignOut,
@@ -66,6 +73,15 @@ export function ProfilePage({
       setAvatarInput(currentUser.photoURL);
     }
   }, [editOpen, currentUser]);
+
+  useEffect(() => {
+    if (!editOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [editOpen]);
 
   const myPosts = useMemo(
     () => (currentUser ? posts.filter((p) => p.authorId === currentUser.uid) : []),
@@ -141,6 +157,17 @@ export function ProfilePage({
     } finally {
       setSavingProfile(false);
     }
+  };
+
+  const handleAvatarFile = (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return;
+    if (file.size > 5 * 1024 * 1024) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') setAvatarInput(reader.result);
+    };
+    reader.readAsDataURL(file);
   };
 
   return (
@@ -310,6 +337,8 @@ export function ProfilePage({
                 onOpen={() => onOpenPost(post.id)}
                 onEdit={() => onEditPost(post.id)}
                 onDelete={() => onDeletePost(post.id)}
+                comments={comments.filter((comment) => comment.postId === post.id)}
+                onDeleteComment={onDeleteComment}
               />
             ))
           )}
@@ -397,9 +426,9 @@ export function ProfilePage({
       )}
 
       {/* Edit Profile Modal */}
-      {editOpen && (
+      {editOpen && createPortal(
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-transparent p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-profile-title"
@@ -407,7 +436,7 @@ export function ProfilePage({
             if (e.target === e.currentTarget) setEditOpen(false);
           }}
         >
-          <div className="animate-modal-in w-full max-w-md rounded-3xl border border-[#ECEAE4] bg-white p-6 shadow-2xl shadow-black/15">
+          <div className="animate-modal-in my-auto max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-[#ECEAE4] bg-white p-6 shadow-2xl shadow-black/15">
             <div className="mb-4 flex items-center justify-between">
               <h2 id="edit-profile-title" className="font-serif text-xl font-bold text-[#1A1A1A]">
                 Edit profile
@@ -460,19 +489,28 @@ export function ProfilePage({
 
               <div>
                 <label
-                  htmlFor="profile-avatar"
+                  htmlFor="profile-avatar-file"
                   className="mb-1 block text-xs font-semibold text-[#1A1A1A]"
                 >
-                  Avatar URL (optional)
+                  Choose avatar (optional)
                 </label>
-                <input
-                  id="profile-avatar"
-                  type="url"
-                  value={avatarInput}
-                  onChange={(e) => setAvatarInput(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-2xl border border-[#ECEAE4] bg-[#F9F8F6] px-4 py-2.5 text-sm text-[#1A1A1A] focus:border-[#E05A47] focus:bg-white focus:outline-none"
-                />
+                <div className="flex items-center gap-3 rounded-2xl border border-[#ECEAE4] bg-[#F9F8F6] p-2.5">
+                  <Avatar name={nameInput || currentUser.displayName} src={avatarInput} size="sm" />
+                  <label
+                    htmlFor="profile-avatar-file"
+                    className="cursor-pointer rounded-full bg-[#1A1A1A] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#333333]"
+                  >
+                    Select from device
+                  </label>
+                  <input
+                    id="profile-avatar-file"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    className="sr-only"
+                    onChange={(e) => handleAvatarFile(e.target.files?.[0])}
+                  />
+                </div>
+                <p className="mt-1.5 text-[11px] text-[#6B6B6B]">PNG, JPG, WEBP or GIF · max 5 MB</p>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -493,7 +531,8 @@ export function ProfilePage({
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
@@ -534,6 +573,8 @@ function EmptyTabState({
 
 function ManagePostRow({
   post,
+  comments = [],
+  onDeleteComment,
   badge,
   badgeStyle,
   onOpen,
@@ -543,6 +584,8 @@ function ManagePostRow({
   onPrimaryAction,
 }: {
   post: BlogPost;
+  comments?: BlogComment[];
+  onDeleteComment?: (postId: string, commentId: string) => Promise<void>;
   badge: string;
   badgeStyle: string;
   onOpen?: () => void;
@@ -551,8 +594,10 @@ function ManagePostRow({
   primaryActionLabel?: string;
   onPrimaryAction?: () => void;
 }) {
+  const [showComments, setShowComments] = useState(false);
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-[#ECEAE4] bg-white p-4 sm:flex-row sm:items-center">
+    <div className="rounded-2xl border border-[#ECEAE4] bg-white p-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
       <div className="w-full shrink-0 overflow-hidden rounded-xl sm:w-36">
         <CoverImage src={post.coverImage} alt={post.title} category={post.category} />
       </div>
@@ -577,6 +622,12 @@ function ManagePostRow({
           <h3 className="font-serif text-base font-bold text-[#1A1A1A]">{post.title}</h3>
         )}
         <p className="mt-1 line-clamp-1 text-xs text-[#6B6B6B]">{post.excerpt}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] font-medium text-[#6B6B6B]">
+          <span className="inline-flex items-center gap-1"><Heart className="h-3.5 w-3.5 text-[#E05A47]" />{formatCompactNumber(post.likesCount || 0)} likes</span>
+          <span className="inline-flex items-center gap-1"><MessageCircle className="h-3.5 w-3.5" />{comments.length} comments</span>
+          <span className="inline-flex items-center gap-1"><Share2 className="h-3.5 w-3.5" />{formatCompactNumber(post.sharesCount || 0)} shares</span>
+          <span className="inline-flex items-center gap-1"><Eye className="h-3.5 w-3.5" />{formatCompactNumber(post.views || 0)} views</span>
+        </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {primaryActionLabel && onPrimaryAction && (
@@ -606,6 +657,24 @@ function ManagePostRow({
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       </div>
+      </div>
+      {onDeleteComment && comments.length > 0 && (
+        <div className="mt-3 border-t border-[#ECEAE4] pt-3">
+          <button type="button" onClick={() => setShowComments((value) => !value)} className="text-xs font-semibold text-[#1A1A1A] hover:text-[#C94A38]">
+            {showComments ? 'Hide comments' : 'Manage comments'}
+          </button>
+          {showComments && (
+            <div className="mt-3 space-y-2">
+              {comments.map((comment) => (
+                <div key={comment.id} className="flex items-start justify-between gap-3 rounded-xl bg-[#F9F8F6] px-3 py-2.5">
+                  <div className="min-w-0"><p className="text-xs font-semibold text-[#1A1A1A]">{comment.authorName}</p><p className="mt-0.5 text-xs text-[#6B6B6B]">{comment.body}</p></div>
+                  <button type="button" onClick={() => void onDeleteComment(post.id, comment.id)} aria-label="Delete comment" className="shrink-0 text-[#6B6B6B] hover:text-[#C94A38]"><Trash2 className="h-3.5 w-3.5" /></button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

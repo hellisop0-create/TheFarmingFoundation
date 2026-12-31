@@ -1,7 +1,7 @@
 import { Clock, Flame, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { BlogCard } from '../components/BlogCard';
-import { ALL_CATEGORIES, type BlogPost, type PostCategory } from '../types';
+import { ALL_CATEGORIES, CATEGORY_TOPICS, TOPIC_SUBTOPICS, type BlogPost, type PostCategory } from '../types';
 import { filterAndSortPosts } from '../utils/blogLogic';
 
 interface HomePageProps {
@@ -10,6 +10,7 @@ interface HomePageProps {
   savedPostIds: string[];
   exploreMode?: boolean;
   onOpenPost: (postId: string) => void;
+  onNotify?: (message: string, tone?: 'success' | 'info' | 'warning' | 'error') => void;
 }
 
 export function HomePage({
@@ -18,21 +19,25 @@ export function HomePage({
   savedPostIds,
   exploreMode = false,
   onOpenPost,
+  onNotify,
 }: HomePageProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [category, setCategory] = useState<'All' | PostCategory>('All');
+  const [topic, setTopic] = useState('All');
+  const [subTopic, setSubTopic] = useState('All');
   const [sortBy, setSortBy] = useState<'trending' | 'latest'>('trending');
 
-  const filteredPosts = useMemo(
-    () =>
-      filterAndSortPosts(posts, {
+  const filteredPosts = useMemo(() => {
+      const base = filterAndSortPosts(posts, {
         query: searchQuery,
         category,
         sortBy,
         onlyPublished: true,
-      }),
-    [posts, searchQuery, category, sortBy],
-  );
+      });
+      return base.filter((post) =>
+        (topic === 'All' || post.topic === topic) && (subTopic === 'All' || post.subTopic === subTopic),
+      );
+    }, [posts, searchQuery, category, topic, subTopic, sortBy]);
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -128,7 +133,8 @@ export function HomePage({
           )}
         </div>
 
-        {/* Horizontal Category Pills */}
+        {/* Category → topic → sub-topic filters */}
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B6B6B]">Categories</p>
         <div
           role="tablist"
           aria-label="Filter by category"
@@ -142,7 +148,7 @@ export function HomePage({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setCategory(cat)}
+                onClick={() => { setCategory(cat); setTopic('All'); setSubTopic('All'); }}
                 className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold whitespace-nowrap transition ${
                   active
                     ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white'
@@ -154,6 +160,39 @@ export function HomePage({
             );
           })}
         </div>
+
+        {category !== 'All' && (
+          <div>
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#6B6B6B]">Topics</p>
+          <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            {['All', ...(CATEGORY_TOPICS[category] ?? [])].map((item) => (
+              <button key={item} type="button" onClick={() => { setTopic(item); setSubTopic('All'); }}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${topic === item ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white' : 'border-[#ECEAE4] bg-white text-[#6B6B6B]'}`}>
+                {item}
+              </button>
+            ))}
+          </div>
+          </div>
+        )}
+        {category !== 'All' && topic !== 'All' && (TOPIC_SUBTOPICS[topic] ?? []).length > 0 && (
+          <div>
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#6B6B6B]">Sub topics</p>
+          <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            {['All', ...(topic === 'All' ? [] : (TOPIC_SUBTOPICS[topic] ?? []))].map((item) => (
+              <button key={item} type="button" onClick={() => {
+                if (topic === 'All' && item !== 'All') {
+                  onNotify?.('Please select a topic first.', 'warning');
+                  return;
+                }
+                setSubTopic(item);
+              }}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${subTopic === item ? 'border-[#1A1A1A] bg-[#1A1A1A] text-white' : 'border-[#ECEAE4] bg-white text-[#6B6B6B]'}`}>
+                {item}
+              </button>
+            ))}
+          </div>
+          </div>
+        )}
 
         {exploreMode && popularTags.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 pt-1">

@@ -9,7 +9,8 @@ export type PostCategory =
   | 'Business'
   | 'Travel'
   | 'Personal'
-  | 'News';
+  | 'News'
+  | 'Livestock';
 
 export const ALL_CATEGORIES: Array<'All' | PostCategory> = [
   'All',
@@ -20,6 +21,7 @@ export const ALL_CATEGORIES: Array<'All' | PostCategory> = [
   'Travel',
   'Personal',
   'News',
+  'Livestock',
 ];
 
 export const POST_CATEGORIES: PostCategory[] = [
@@ -30,7 +32,47 @@ export const POST_CATEGORIES: PostCategory[] = [
   'Travel',
   'Personal',
   'News',
+  'Livestock',
 ];
+
+export const CATEGORY_TOPICS: Record<PostCategory, string[]> = {
+  Tech: ['Software', 'Hardware', 'AI'],
+  Design: ['UI/UX', 'Craft', 'Typography'],
+  Lifestyle: ['Habits', 'Wellness', 'Home'],
+  Business: ['Strategy', 'Marketing', 'Finance'],
+  Travel: ['Destinations', 'Culture', 'Guides'],
+  Personal: ['Stories', 'Reflection', 'Growth'],
+  News: ['Local', 'Industry', 'World'],
+  Livestock: ['Management', 'Diseases', 'Breeds', 'Nutrition'],
+};
+
+export const TOPIC_SUBTOPICS: Record<string, string[]> = {
+  Software: ['Web', 'Mobile', 'Productivity'],
+  Hardware: ['Devices', 'Tools', 'Infrastructure'],
+  AI: ['Automation', 'Models', 'Ethics'],
+  'UI/UX': ['Research', 'Interfaces', 'Accessibility'],
+  Craft: ['Materials', 'Process', 'Making'],
+  Typography: ['Fonts', 'Layout', 'Branding'],
+  Habits: ['Routines', 'Focus', 'Sleep'],
+  Wellness: ['Fitness', 'Mindfulness', 'Nutrition'],
+  Home: ['Decor', 'Gardening', 'Organization'],
+  Strategy: ['Planning', 'Operations', 'Growth'],
+  Marketing: ['Content', 'Social', 'Brand'],
+  Finance: ['Budgeting', 'Investment', 'Reporting'],
+  Destinations: ['Asia', 'Europe', 'Africa'],
+  Culture: ['Food', 'History', 'People'],
+  Guides: ['Planning', 'Packing', 'Tips'],
+  Stories: ['Memoir', 'Family', 'Community'],
+  Reflection: ['Lessons', 'Mindset', 'Journaling'],
+  Growth: ['Career', 'Learning', 'Goals'],
+  Local: ['Community', 'Events', 'People'],
+  Industry: ['Trends', 'Reports', 'Analysis'],
+  World: ['Politics', 'Climate', 'Economy'],
+  Management: ['Housing', 'Breeding', 'Records'],
+  Diseases: ['Prevention', 'Symptoms', 'Treatment'],
+  Breeds: ['Cattle', 'Goats', 'Sheep'],
+  Nutrition: ['Feed', 'Supplements', 'Pasture'],
+};
 
 export const REPORT_REASONS = [
   'Spam or misleading promotion',
@@ -60,6 +102,8 @@ export interface BlogPost {
   excerpt: string;
   content: string;
   category: PostCategory;
+  topic?: string;
+  subTopic?: string;
   tags: string[];
   coverImage: string;
   authorId: string;

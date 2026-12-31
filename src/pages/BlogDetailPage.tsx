@@ -185,6 +185,10 @@ export function BlogDetailPage({
 
           <a
             href="#comments"
+            onClick={(event) => {
+              event.preventDefault();
+              document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-[#1A1A1A] transition hover:bg-[#F9F8F6] tabular-nums"
           >
             <MessageCircle className="h-4 w-4" />

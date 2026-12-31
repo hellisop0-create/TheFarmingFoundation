@@ -78,9 +78,14 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="animate-modal-in w-full max-w-md overflow-hidden rounded-3xl border border-[#ECEAE4] bg-white p-6 shadow-2xl shadow-black/15 sm:p-7">
-        <div className="mb-5 flex items-start justify-between gap-4">
+      <div className="animate-modal-in w-full max-w-sm overflow-hidden rounded-3xl border border-[#ECEAE4] bg-white p-5 shadow-2xl shadow-black/15">
+        <div className="mb-4 flex items-start justify-between gap-3">
           <div>
+            <img
+              src="/auth-logo-v2.png"
+              alt="The Farming Foundation"
+              className="mb-2 aspect-[16/9] h-auto w-full max-w-[120px] rounded-xl object-contain object-left"
+            />
             <h2
               id="auth-modal-title"
               className="font-serif text-2xl font-bold text-[#1A1A1A]"
@@ -89,8 +94,8 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
             </h2>
             <p className="mt-1 text-sm text-[#6B6B6B]">
               {mode === 'signin'
-                ? 'Sign in to write, bookmark, and join discussions.'
-                : 'Create your writer profile in seconds.'}
+                ? 'Please log in or create an account first to continue.'
+                : 'Create an account first to write, like, comment, save, and report.'}
             </p>
           </div>
           <button
@@ -103,7 +108,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
           </button>
         </div>
 
-        <div className="mb-5 flex rounded-full bg-[#F2F0EB] p-1">
+        <div className="mb-4 flex rounded-full bg-[#F2F0EB] p-1">
           <button
             type="button"
             onClick={() => {
@@ -163,7 +168,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               Continue with Google
             </button>
 
-            <div className="my-4 flex items-center gap-3 text-xs text-[#6B6B6B]">
+            <div className="my-3 flex items-center gap-3 text-xs text-[#6B6B6B]">
               <span className="h-px flex-1 bg-[#ECEAE4]" />
               <span>or with email</span>
               <span className="h-px flex-1 bg-[#ECEAE4]" />
@@ -171,7 +176,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
           </>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="space-y-3">
           {mode === 'signup' && (
             <div>
               <label
@@ -187,7 +192,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Clara Bennett"
-                className="w-full rounded-2xl border border-[#ECEAE4] bg-[#F9F8F6] px-4 py-2.5 text-sm text-[#1A1A1A] placeholder:text-[#8E8A82] focus:border-[#E05A47] focus:bg-white focus:outline-none"
+                className="w-full rounded-2xl border border-[#ECEAE4] bg-[#F9F8F6] px-4 py-2 text-sm text-[#1A1A1A] placeholder:text-[#8E8A82] focus:border-[#E05A47] focus:bg-white focus:outline-none"
               />
             </div>
           )}
@@ -206,7 +211,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-2xl border border-[#ECEAE4] bg-[#F9F8F6] px-4 py-2.5 text-sm text-[#1A1A1A] placeholder:text-[#8E8A82] focus:border-[#E05A47] focus:bg-white focus:outline-none"
+              className="w-full rounded-2xl border border-[#ECEAE4] bg-[#F9F8F6] px-4 py-2 text-sm text-[#1A1A1A] placeholder:text-[#8E8A82] focus:border-[#E05A47] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -225,7 +230,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full rounded-2xl border border-[#ECEAE4] bg-[#F9F8F6] px-4 py-2.5 text-sm text-[#1A1A1A] placeholder:text-[#8E8A82] focus:border-[#E05A47] focus:bg-white focus:outline-none"
+              className="w-full rounded-2xl border border-[#ECEAE4] bg-[#F9F8F6] px-4 py-2 text-sm text-[#1A1A1A] placeholder:text-[#8E8A82] focus:border-[#E05A47] focus:bg-white focus:outline-none"
             />
           </div>
 

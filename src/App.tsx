@@ -1,5 +1,5 @@
 import { Bookmark, PenLine } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { AuthModal } from './components/AuthModal';
 import { Avatar } from './components/Avatar';
@@ -25,6 +25,8 @@ import {
   incrementPostShare,
   incrementPostView,
   initializeDataLayer,
+  loadEditorDraft,
+  saveEditorDraft,
   savePost,
   setSessionUserId,
   signOutUser,
@@ -68,6 +70,13 @@ function FolioApp() {
   );
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [leavePrompt, setLeavePrompt] = useState<AppRoute | null>(null);
+  const [writeDirty, setWriteDirty] = useState(false);
+  const writeDirtyRef = useRef(false);
+  const handleWriteDirtyChange = useCallback((dirty: boolean) => {
+    writeDirtyRef.current = dirty;
+    setWriteDirty(dirty);
+  }, []);
 
   const pushToast = useCallback(
     (message: string, tone: ToastMessage['tone'] = 'info') => {
@@ -127,8 +136,12 @@ function FolioApp() {
         setCurrentUser(redirectUser);
         setLikedPostIds(getLikedPostIdsForUser(redirectUser.uid));
       } else if (!firebaseUser) {
-        setCurrentUser(null);
-        setLikedPostIds([]);
+        // Firebase emits an initial null value while restoring persistence.
+        // Do not wipe a valid local session during that short boot window.
+        if (!getSessionUser()) {
+          setCurrentUser(null);
+          setLikedPostIds([]);
+        }
       }
     });
   }, []);
@@ -136,19 +149,54 @@ function FolioApp() {
   // Sync browser URL for /adminsite
   useEffect(() => {
     const onPopState = () => {
+      if (route.page === 'write' && writeDirtyRef.current) {
+        window.history.pushState({}, '', '/');
+        setLeavePrompt({ page: 'home' });
+        return;
+      }
       setRoute(readInitialRoute());
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [route.page, writeDirty]);
 
   const navigate = useCallback((next: AppRoute) => {
+    if (route.page === 'write' && next.page !== 'write' && writeDirtyRef.current) {
+      const draft = loadEditorDraft();
+      const hasUnsavedText = Boolean(draft && (draft.title.trim() || draft.excerpt.trim() || draft.content.trim()));
+      if (hasUnsavedText) {
+        setLeavePrompt(next);
+        return;
+      }
+    }
+    if (next.page === 'write' && !currentUser) {
+      setAuthModalOpen(true);
+      return;
+    }
     setRoute(next);
     const targetPath = next.page === 'admin' ? '/adminsite' : '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [currentUser, route.page, writeDirty]);
+
+  const leaveWithoutSaving = useCallback(() => {
+    if (!leavePrompt) return;
+    saveEditorDraft(null);
+    writeDirtyRef.current = false;
+    setWriteDirty(false);
+    setRoute(leavePrompt);
+    const targetPath = leavePrompt.page === 'admin' ? '/adminsite' : '/';
+    if (window.location.pathname !== targetPath) window.history.pushState({}, '', targetPath);
+    setLeavePrompt(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [leavePrompt]);
+
+  const stayOnWritePage = useCallback(() => {
+    writeDirtyRef.current = true;
+    setWriteDirty(true);
+    setLeavePrompt(null);
   }, []);
 
   const handleOpenPost = useCallback(
@@ -186,11 +234,16 @@ function FolioApp() {
         pushToast('Suspended accounts cannot like posts.', 'error');
         return;
       }
+      const wasLiked = likedPostIds.includes(postId);
+      setLikedPostIds((prev) => wasLiked ? prev.filter((id) => id !== postId) : [...prev, postId]);
+      setPosts((prev) => prev.map((post) => post.id === postId
+        ? { ...post, likesCount: Math.max(0, (post.likesCount || 0) + (wasLiked ? -1 : 1)) }
+        : post));
       const res = await toggleLikePost(postId, currentUser);
       setPosts(res.posts);
       setLikedPostIds(getLikedPostIdsForUser(currentUser.uid));
     },
-    [currentUser, pushToast],
+    [currentUser, likedPostIds, pushToast],
   );
 
   const handleToggleSave = useCallback(
@@ -199,6 +252,11 @@ function FolioApp() {
         setAuthModalOpen(true);
         return;
       }
+      const wasSaved = Boolean(currentUser.savedPostIds?.includes(postId));
+      const optimisticSavedPostIds = wasSaved
+        ? (currentUser.savedPostIds || []).filter((id) => id !== postId)
+        : [...(currentUser.savedPostIds || []), postId];
+      setCurrentUser({ ...currentUser, savedPostIds: optimisticSavedPostIds });
       const res = await toggleSavePost(postId, currentUser);
       setPosts(res.posts);
       setCurrentUser(res.user);
@@ -211,21 +269,34 @@ function FolioApp() {
   const handleShare = useCallback(
     async (post: BlogPost) => {
       const shareUrl = `${window.location.origin}/?post=${encodeURIComponent(post.id)}`;
+      const copyLink = async () => {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(shareUrl);
+          return;
+        }
+        const input = document.createElement('textarea');
+        input.value = shareUrl;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.focus();
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+      };
       try {
         if (navigator.share) {
           await navigator.share({ title: post.title, text: post.excerpt, url: shareUrl });
-        } else if (navigator.clipboard) {
-          await navigator.clipboard.writeText(shareUrl);
+        } else {
+          await copyLink();
         }
         const nextPosts = await incrementPostShare(post.id);
         setPosts(nextPosts);
         pushToast('Link ready to share.', 'success');
       } catch {
         // User dismissed share sheet; copy fallback quietly
-        if (navigator.clipboard) {
-          await navigator.clipboard.writeText(shareUrl).catch(() => undefined);
-          pushToast('Article link copied to clipboard.', 'info');
-        }
+        await copyLink().catch(() => undefined);
+        pushToast('Article link copied to clipboard.', 'info');
       }
     },
     [pushToast],
@@ -424,6 +495,20 @@ function FolioApp() {
             pushToast('Reported post removed.', 'warning');
           }}
           onExitAdmin={() => navigate({ page: 'home' })}
+          onRefresh={async () => {
+            const data = await initializeDataLayer();
+            console.info('[Folio admin] refresh result', {
+              posts: data.posts.length,
+              pendingPosts: data.posts.filter((post) => post.status === 'pending').length,
+              users: data.users.length,
+              reports: data.reports.length,
+            });
+            setPosts(data.posts);
+            setUsers(data.users);
+            setReports(data.reports);
+            setComments(getLocalComments());
+            pushToast('Dashboard data refreshed.', 'success');
+          }}
         />
       </>
     );
@@ -434,14 +519,14 @@ function FolioApp() {
       <ToastHost toasts={toasts} onDismiss={dismissToast} />
 
       {/* Clean Editorial Top Bar (3-zone contract) */}
-      <header className="sticky top-0 z-40 border-b border-[#ECEAE4]/80 bg-[#F9F8F6]/90 backdrop-blur-md">
+      <header className="relative z-40 border-b border-[#ECEAE4]/80 bg-[#F9F8F6]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
           <button
             type="button"
             onClick={() => navigate({ page: 'home' })}
-            className="font-serif text-xl font-bold tracking-tight text-[#1A1A1A] whitespace-nowrap shrink-0"
+            className="flex items-center whitespace-nowrap shrink-0"
           >
-            Folio
+            <img src="/logosite.png" alt="The Farming Foundation" className="h-16 w-auto object-contain sm:h-14" />
           </button>
 
           <nav
@@ -480,15 +565,7 @@ function FolioApp() {
                 <Avatar name={currentUser.displayName} src={currentUser.photoURL} size="xs" />
                 <span className="max-w-[96px] truncate">{currentUser.displayName.split(' ')[0]}</span>
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setAuthModalOpen(true)}
-                className="rounded-full bg-[#1A1A1A] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#333333] whitespace-nowrap shrink-0"
-              >
-                Sign In
-              </button>
-            )}
+            ) : null}
           </div>
         </div>
       </header>
@@ -501,6 +578,7 @@ function FolioApp() {
             savedPostIds={currentUser?.savedPostIds ?? []}
             exploreMode={route.page === 'explore'}
             onOpenPost={handleOpenPost}
+            onNotify={pushToast}
           />
         )}
 
@@ -545,6 +623,7 @@ function FolioApp() {
             onSavePost={handleSavePost}
             onRequireAuth={() => setAuthModalOpen(true)}
             onNotify={pushToast}
+            onDirtyChange={handleWriteDirtyChange}
           />
         )}
 
@@ -609,6 +688,7 @@ function FolioApp() {
           <ProfilePage
             currentUser={currentUser}
             posts={posts}
+            comments={comments}
             likedPostIds={likedPostIds}
             initialTab={route.initialTab}
             onOpenPost={handleOpenPost}
@@ -616,6 +696,7 @@ function FolioApp() {
               if (requireWriteAuth()) navigate({ page: 'write', editPostId: postId });
             }}
             onDeletePost={handleDeletePost}
+            onDeleteComment={handleDeleteComment}
             onSubmitDraft={(post) => {
               if (requireWriteAuth()) navigate({ page: 'write', editPostId: post.id });
             }}
@@ -636,6 +717,25 @@ function FolioApp() {
         onClose={() => setAuthModalOpen(false)}
         onSuccess={handleAuthSuccess}
       />
+
+      {leavePrompt && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/20 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-3xl border border-[#DCE0B9] bg-[#FFFDF5] p-6 shadow-2xl">
+            <h2 className="font-serif text-xl font-bold text-[#29301D]">Leave without saving?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#687052]">
+              Your post has unsaved changes. If you leave now, this post will be discarded.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={stayOnWritePage} className="rounded-full px-4 py-2 text-xs font-semibold text-[#687052] hover:bg-[#F1E8C7]">
+                No, stay
+              </button>
+              <button type="button" onClick={leaveWithoutSaving} className="rounded-full bg-[#29301D] px-4 py-2 text-xs font-semibold text-white">
+                Yes, leave
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

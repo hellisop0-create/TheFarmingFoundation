@@ -1,7 +1,5 @@
 import {
   Bold,
-  Code,
-  Eraser,
   Heading1,
   Heading2,
   ImagePlus,
@@ -16,7 +14,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { CoverImage } from '../components/CoverImage';
 import { CustomDropdown } from '../components/CustomDropdown';
 import {
@@ -25,7 +23,7 @@ import {
   uploadCoverImage,
   type SavePostInput,
 } from '../services/dataService';
-import { POST_CATEGORIES, type BlogPost, type PostCategory, type UserProfile } from '../types';
+import { CATEGORY_TOPICS, POST_CATEGORIES, TOPIC_SUBTOPICS, type BlogPost, type PostCategory, type UserProfile } from '../types';
 import {
   estimateReadTime,
   parseTagsInput,
@@ -38,6 +36,7 @@ interface WritePageProps {
   onSavePost: (input: SavePostInput) => Promise<void>;
   onRequireAuth: () => void;
   onNotify: (message: string, tone?: 'success' | 'info' | 'warning' | 'error') => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
 export function WritePage({
@@ -46,15 +45,19 @@ export function WritePage({
   onSavePost,
   onRequireAuth,
   onNotify,
+  onDirtyChange,
 }: WritePageProps) {
   const [title, setTitle] = useState(editPost?.title ?? '');
   const [excerpt, setExcerpt] = useState(editPost?.excerpt ?? '');
   const [content, setContent] = useState(editPost?.content ?? '');
   const [category, setCategory] = useState<PostCategory>(editPost?.category ?? 'Tech');
+  const [categoryChosen, setCategoryChosen] = useState(Boolean(editPost));
+  const [topic, setTopic] = useState(editPost?.topic ?? '');
+  const [subTopic, setSubTopic] = useState(editPost?.subTopic ?? '');
   const [tags, setTags] = useState<string[]>(editPost?.tags ?? []);
   const [tagDraft, setTagDraft] = useState('');
   const [coverImage, setCoverImage] = useState(
-    editPost?.coverImage ?? '/src/assets/images/cover_design_craft_1798627686906.jpg',
+    editPost?.coverImage ?? '',
   );
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -110,21 +113,46 @@ export function WritePage({
   // Debounced autosave to localStorage
   useEffect(() => {
     if (editPost) return;
-    const timer = window.setTimeout(() => {
-      if (title.trim() || content.trim() || excerpt.trim()) {
-        saveEditorDraft({
-          title,
-          excerpt,
-          content,
-          category,
-          tags,
-          coverImage,
-          updatedAt: new Date().toISOString(),
-        });
-        setAutosaveLabel('Saved locally');
+    if (title.trim() || content.trim() || excerpt.trim()) {
+      saveEditorDraft({
+        title,
+        excerpt,
+        content,
+        category,
+        tags,
+        coverImage,
+        updatedAt: new Date().toISOString(),
+      });
+      setAutosaveLabel('Saved locally');
+    }
+  }, [title, excerpt, content, category, tags, coverImage, editPost]);
+
+  useLayoutEffect(() => {
+    onDirtyChange(!editPost && Boolean(title.trim() || excerpt.trim() || content.trim()));
+  }, [title, excerpt, content, editPost, onDirtyChange]);
+
+  useEffect(() => {
+    const saveBeforeClose = () => {
+      if (editPost || (!title.trim() && !excerpt.trim() && !content.trim())) return;
+      saveEditorDraft({
+        title,
+        excerpt,
+        content,
+        category,
+        tags,
+        coverImage,
+        updatedAt: new Date().toISOString(),
+      });
+    };
+    const warnBeforeClose = (event: BeforeUnloadEvent) => {
+      if (!editPost && (title.trim() || excerpt.trim() || content.trim())) {
+        saveBeforeClose();
+        event.preventDefault();
+        event.returnValue = '';
       }
-    }, 900);
-    return () => window.clearTimeout(timer);
+    };
+    window.addEventListener('beforeunload', warnBeforeClose);
+    return () => window.removeEventListener('beforeunload', warnBeforeClose);
   }, [title, excerpt, content, category, tags, coverImage, editPost]);
 
   const readTime = useMemo(() => estimateReadTime(content), [content]);
@@ -196,6 +224,28 @@ export function WritePage({
   };
 
   const handleAction = async (status: 'draft' | 'pending') => {
+    if (status === 'pending') {
+      if (title.trim().length < 5) {
+        onNotify('Please add a complete blog title before submitting.', 'warning');
+        return;
+      }
+      if (excerpt.trim().length < 20) {
+        onNotify('Please add a short excerpt before submitting.', 'warning');
+        return;
+      }
+      if (content.trim().length < 80) {
+        onNotify('Please write a complete blog before submitting.', 'warning');
+        return;
+      }
+    }
+    if (!topic) {
+      onNotify('Please choose a topic before saving your post.', 'warning');
+      return;
+    }
+    if ((TOPIC_SUBTOPICS[topic] ?? []).length > 0 && !subTopic) {
+      onNotify('Please choose a sub-topic before saving your post.', 'warning');
+      return;
+    }
     if (!currentUser) {
       onRequireAuth();
       return;
@@ -205,6 +255,9 @@ export function WritePage({
       return;
     }
     setSaving(true);
+    // Clear the navigation guard before the parent navigates away after a
+    // successful save. Restore it if the save fails.
+    onDirtyChange(false);
     try {
       await onSavePost({
         editPostId: editPost?.id,
@@ -212,12 +265,15 @@ export function WritePage({
         excerpt,
         content,
         category,
+        topic: topic || undefined,
+        subTopic: subTopic || undefined,
         tags,
         coverImage,
         status,
       });
       if (!editPost) saveEditorDraft(null);
     } catch (err) {
+      onDirtyChange(true);
       onNotify(err instanceof Error ? err.message : 'Could not save article.', 'error');
     } finally {
       setSaving(false);
@@ -225,7 +281,15 @@ export function WritePage({
   };
 
   return (
-    <div className="animate-fade-up mx-auto max-w-3xl space-y-5 pb-28">
+    <div
+      className="animate-fade-up mx-auto max-w-3xl space-y-5 pb-28"
+      onInput={() => {
+        if (!editPost) onDirtyChange(true);
+      }}
+      onChange={() => {
+        if (!editPost) onDirtyChange(true);
+      }}
+    >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-serif text-3xl font-bold text-[#1A1A1A]">
@@ -297,9 +361,48 @@ export function WritePage({
             id="write-category"
             label="Category"
             value={category}
-            onChange={(v) => setCategory(v as PostCategory)}
+            onChange={(v) => {
+              setCategory(v as PostCategory);
+              setCategoryChosen(true);
+              setTopic('');
+              setSubTopic('');
+            }}
             searchable
             options={POST_CATEGORIES.map((c) => ({ value: c, label: c }))}
+          />
+
+          <CustomDropdown
+            id="write-topic"
+            label="Topic"
+            value={topic || 'Select topic'}
+            onChange={(value) => {
+              if (!categoryChosen) {
+                onNotify('Please select a category first.', 'warning');
+                return;
+              }
+              setTopic(value === 'All' ? '' : value);
+              setSubTopic('');
+            }}
+            placeholder={categoryChosen ? 'Select a topic' : 'Select category first'}
+            options={['All', ...(CATEGORY_TOPICS[category] ?? [])].map((value) => ({ value, label: value }))}
+          />
+
+          <CustomDropdown
+            id="write-subtopic"
+            label="Sub-topic"
+            value={subTopic || 'Select sub-topic'}
+            onChange={(value) => {
+              if (!categoryChosen) {
+                onNotify('Please select a category first.', 'warning');
+                return;
+              }
+              if (!topic) {
+                onNotify('Please select a topic first.', 'warning');
+                return;
+              }
+              setSubTopic(value === 'All' ? '' : value);
+            }}
+            options={['All', ...(TOPIC_SUBTOPICS[topic] ?? [])].map((value) => ({ value, label: value }))}
           />
 
           <button
@@ -396,17 +499,11 @@ export function WritePage({
               {uploading ? 'Uploading...' : 'Upload file'}
             </button>
           </div>
-          <input
-            id="write-cover-url"
-            type="url"
-            value={coverImage}
-            onChange={(e) => setCoverImage(e.target.value)}
-            placeholder="Or paste an image URL..."
-            className="w-full rounded-2xl border border-[#ECEAE4] bg-[#F9F8F6] px-4 py-2.5 text-xs text-[#1A1A1A] placeholder:text-[#8E8A82] focus:border-[#E05A47] focus:bg-white focus:outline-none"
-          />
-          <div className="overflow-hidden rounded-2xl border border-[#ECEAE4]">
-            <CoverImage src={coverImage} alt="Article cover preview" category={category} />
-          </div>
+          {coverImage && (
+            <div className="overflow-hidden rounded-2xl border border-[#ECEAE4]">
+              <CoverImage src={coverImage} alt="Article cover preview" category={category} />
+            </div>
+          )}
         </div>
 
         {/* Rich Text Editor */}
@@ -422,8 +519,6 @@ export function WritePage({
                   ['quote', Quote, 'Blockquote'],
                   ['ul', List, 'Bullet List'],
                   ['ol', ListOrdered, 'Numbered List'],
-                  ['code', Code, 'Inline Code'],
-                  ['clear', Eraser, 'Clear Formatting'],
                 ] as const
               ).map(([kind, Icon, label]) => (
                 <button
@@ -475,7 +570,7 @@ export function WritePage({
             className="inline-flex items-center justify-center gap-2 rounded-full bg-[#E05A47] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#E05A47]/25 transition hover:bg-[#C94A38] disabled:opacity-50"
           >
             <Send className="h-4 w-4" />
-            Submit for Review
+              {editPost?.status === 'published' ? 'Submit Updated Article for Review' : 'Submit for Review'}
           </button>
         </div>
       </div>

@@ -47,6 +47,7 @@ const STORAGE_KEYS = {
   comments: 'folio_comments_v1',
   reports: 'folio_reports_v1',
   likes: 'folio_likes_v1', // Record<uid, string[]>
+  views: 'folio_views_v1', // Record<viewerId, string[]>
   sessionUserId: 'folio_session_uid_v1',
   activeDraft: 'folio_editor_draft_v1',
   demoPasswords: 'folio_demo_passwords_v1',
@@ -180,9 +181,44 @@ export async function initializeDataLayer(): Promise<{
   reports: PostReport[];
 }> {
   ensureSeeded();
-  let firebaseReady = false;
-  if (isFirebaseConfigured && db) {
-    firebaseReady = await testConnection();
+  // A denied optional test document must not disable all Firestore reads.
+  // Firebase is usable as soon as the SDK initialized; individual reads below
+  // handle their own security-rule failures.
+  let firebaseReady = Boolean(isFirebaseConfigured && db);
+  console.info('[Folio data] initialize', {
+    firebaseConfigured: isFirebaseConfigured,
+    firestoreReady: Boolean(db),
+    authUser: auth?.currentUser?.uid ?? null,
+    authEmail: auth?.currentUser?.email ?? null,
+    emailVerified: auth?.currentUser?.emailVerified ?? null,
+  });
+  if (firebaseReady && db) {
+    void testConnection();
+    const firebaseUser = auth?.currentUser;
+    if (firebaseUser) {
+      await (async () => {
+        try {
+          const profileRef = doc(db, 'publicProfiles', firebaseUser.uid);
+          const existingProfile = await getDoc(profileRef);
+          if (!existingProfile.exists()) {
+            await setDoc(profileRef, {
+              uid: firebaseUser.uid,
+              displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Reader',
+              email: firebaseUser.email || '',
+              photoURL: firebaseUser.photoURL || '',
+              bio: 'Writer and reader on Folio.',
+              createdAt: new Date().toISOString(),
+            });
+            console.info('[Folio data] created missing public profile', { uid: firebaseUser.uid });
+          } else if (!(existingProfile.data() as { email?: string }).email && firebaseUser.email) {
+            await updateDoc(profileRef, { email: firebaseUser.email.slice(0, 160) });
+            console.info('[Folio data] added missing public profile email', { uid: firebaseUser.uid });
+          }
+        } catch (error) {
+          console.error('[Folio data] public profile auto-create failed', error);
+        }
+      })();
+    }
   }
   const posts = getLocalPosts();
   const users = getLocalUsers();
@@ -193,10 +229,11 @@ export async function initializeDataLayer(): Promise<{
     try {
       const q = query(
         collection(db, 'posts'),
-        where('status', '==', 'published'),
+        where('status', 'in', ['published', 'pending']),
         limit(50),
       );
       const snap = await getDocs(q);
+      console.info('[Folio data] published posts read', { count: snap.size });
       if (!snap.empty) {
         const remote = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<BlogPost, 'id'>) }));
         const map = new Map<string, BlogPost>();
@@ -204,10 +241,66 @@ export async function initializeDataLayer(): Promise<{
         for (const r of remote) map.set(r.id, r);
         const merged = [...map.values()];
         safeWriteJson(STORAGE_KEYS.posts, merged);
-        return { firebaseReady, posts: merged, users, reports };
       }
-    } catch {
+    } catch (error) {
+      console.error('[Folio data] published posts read failed', error);
       // Quietly continue with local seed dataset when rules/network restrict guest read
+    }
+
+    // Admin/user management needs the complete user directory, not only users
+    // who have signed in on this browser. Merge Firestore profiles into the
+    // local cache when the collection is readable.
+    try {
+      const usersSnap = await getDocs(collection(db, 'users'));
+      console.info('[Folio data] private users read', { count: usersSnap.size });
+      if (!usersSnap.empty) {
+        const remoteUsers = usersSnap.docs.map((d) => ({
+          uid: d.id,
+          ...(d.data() as Omit<UserProfile, 'uid'>),
+        }));
+        const userMap = new Map<string, UserProfile>();
+        for (const user of users) userMap.set(user.uid, user);
+        for (const user of remoteUsers) userMap.set(user.uid, user);
+        const mergedUsers = [...userMap.values()];
+        safeWriteJson(STORAGE_KEYS.users, mergedUsers);
+        return { firebaseReady, posts: getLocalPosts(), users: mergedUsers, reports };
+      }
+    } catch (error) {
+      console.error('[Folio data] private users read failed', error);
+      // The local demo admin is not a Firebase-authenticated admin, so the
+      // private users collection can be denied. Public profiles still expose
+      // every registered author's identity and let the admin directory show
+      // the full account list in local/staging mode.
+      try {
+        const profilesSnap = await getDocs(collection(db, 'publicProfiles'));
+        console.info('[Folio data] public profiles read', { count: profilesSnap.size });
+        if (!profilesSnap.empty) {
+          const profileUsers: UserProfile[] = profilesSnap.docs.map((d) => {
+            const data = d.data() as Partial<UserProfile>;
+            return {
+              uid: data.uid || d.id,
+              displayName: data.displayName || 'Reader',
+              email: data.email || '',
+              photoURL: data.photoURL || '',
+              bio: data.bio || '',
+              role: data.role === 'admin' ? 'admin' : 'user',
+              isBanned: Boolean(data.isBanned),
+              savedPostIds: data.savedPostIds || [],
+              createdAt: data.createdAt || new Date().toISOString(),
+              updatedAt: data.updatedAt,
+            };
+          });
+          const userMap = new Map<string, UserProfile>();
+          for (const user of users) userMap.set(user.uid, user);
+          for (const user of profileUsers) userMap.set(user.uid, user);
+          const mergedUsers = [...userMap.values()];
+          safeWriteJson(STORAGE_KEYS.users, mergedUsers);
+          return { firebaseReady, posts: getLocalPosts(), users: mergedUsers, reports };
+        }
+      } catch (error) {
+        console.error('[Folio data] public profiles read failed', error);
+        // Keep local users available when both directory reads are restricted.
+      }
     }
   }
 
@@ -222,7 +315,9 @@ function isUsingLiveFirebaseUser(user: UserProfile | null): boolean {
 export async function signInWithGoogle(): Promise<UserProfile> {
   ensureSeeded();
   if (isFirebaseConfigured && auth) {
-    const useRedirectAuth = true;
+    // Popup keeps the signed-in user in the same app lifecycle. Redirect is
+    // only used as a fallback for browsers that block popups.
+    const useRedirectAuth = false;
     if (useRedirectAuth) {
       await signInWithRedirect(auth, googleProvider);
       throw new Error('Redirecting to Google sign-in...');
@@ -246,8 +341,7 @@ export async function signInWithGoogle(): Promise<UserProfile> {
     }
     const fUser = credential.user;
     const isAdminEmail =
-      fUser.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase() &&
-      fUser.emailVerified;
+      fUser.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
 
     let profile: UserProfile = {
       uid: fUser.uid,
@@ -287,15 +381,23 @@ export async function signInWithGoogle(): Promise<UserProfile> {
             updatedAt: profile.updatedAt,
           });
         }
+      } catch (err) {
+        console.warn('Firestore private profile sync skipped:', err);
+      }
+      // Keep public author-directory creation independent from the private
+      // user document. A local/demo admin may not have permission to read the
+      // private collection, but every signed-in author can create this profile.
+      try {
         await setDoc(doc(db, 'publicProfiles', fUser.uid), {
           uid: profile.uid,
           displayName: profile.displayName.slice(0, 80),
+          email: profile.email.slice(0, 160),
           photoURL: profile.photoURL.slice(0, 500),
           bio: profile.bio.slice(0, 320),
           createdAt: profile.createdAt,
         });
       } catch (err) {
-        console.warn('Firestore profile sync skipped:', err);
+        console.warn('Firestore public profile sync skipped:', err);
       }
     }
 
@@ -319,7 +421,10 @@ export async function signInWithEmail(
   }
 
   // Dedicated local demo admin login requested by user
-  if (!isFirebaseConfigured && email === ADMIN_EMAIL_FALLBACK && password === ADMIN_PASS_FALLBACK) {
+  // Keep the local editorial account available even when Firebase is configured.
+  // This is useful for the admin console in local/staging environments where
+  // the demo credentials are intentionally independent from Firebase Auth.
+  if (email === ADMIN_EMAIL_FALLBACK && password === ADMIN_PASS_FALLBACK) {
     const users = getLocalUsers();
     let adminUser = users.find((u) => u.email.toLowerCase() === ADMIN_EMAIL_FALLBACK);
     if (!adminUser) {
@@ -351,7 +456,7 @@ export async function signInWithEmail(
         photoURL: fUser.photoURL || '',
         bio: 'Writer and reader on Folio.',
         role:
-          email === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase() && fUser.emailVerified
+          email === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()
             ? 'admin'
             : 'user',
         isBanned: false,
@@ -508,18 +613,22 @@ export async function updateUserProfile(
     ...user,
     displayName: cleanName,
     bio: patch.bio.trim().slice(0, 320),
-    photoURL: sanitizeImageUrl(patch.photoURL) || patch.photoURL.startsWith('data:image/') ? patch.photoURL : '',
+    photoURL: patch.photoURL && (sanitizeImageUrl(patch.photoURL) || patch.photoURL.startsWith('data:image/'))
+      ? patch.photoURL
+      : '',
     updatedAt: new Date().toISOString(),
   };
 
   if (isUsingLiveFirebaseUser(user) && db) {
     try {
-      await updateDoc(doc(db, 'users', user.uid), {
+      // Google-authenticated users may not have a users document yet.
+      // Merge creates it when missing and preserves any existing fields.
+      await setDoc(doc(db, 'users', user.uid), {
         displayName: updated.displayName,
         bio: updated.bio,
         photoURL: updated.photoURL.startsWith('data:') ? '' : updated.photoURL.slice(0, 500),
         updatedAt: updated.updatedAt,
-      });
+      }, { merge: true });
       await setDoc(doc(db, 'publicProfiles', user.uid), {
         uid: updated.uid,
         displayName: updated.displayName,
@@ -589,6 +698,8 @@ export interface SavePostInput {
   excerpt: string;
   content: string;
   category: PostCategory;
+  topic?: string;
+  subTopic?: string;
   tags: string[];
   coverImage: string;
   status: Extract<PostStatus, 'draft' | 'pending'>;
@@ -603,13 +714,31 @@ export async function savePost(user: UserProfile, input: SavePostInput): Promise
     throw new Error('Please enter a headline of at least 3 characters.');
   }
   const cleanContent = input.content.trim().slice(0, 50000);
-  if (input.status === 'pending' && cleanContent.length < 20) {
-    throw new Error('Please write at least a short paragraph before submitting for review.');
+  if (input.status === 'pending') {
+    if (cleanTitle.length < 5) throw new Error('Please add a complete blog title before submitting.');
+    if (input.excerpt.trim().length < 20) throw new Error('Please add a short excerpt before submitting.');
+    if (cleanContent.length < 80) throw new Error('Please write a complete blog before submitting.');
+    if (!input.topic) throw new Error('Please select a topic before submitting.');
+    if (input.subTopic === undefined) throw new Error('Please select a sub-topic before submitting.');
   }
 
   const now = new Date().toISOString();
   const posts = getLocalPosts();
   const existing = input.editPostId ? posts.find((p) => p.id === input.editPostId) : undefined;
+  console.info('[Folio data] save post attempt', {
+    postId: input.editPostId ?? '(new)',
+    status: input.status,
+    category: input.category,
+    authorId: user.uid,
+    firebaseAuthUid: auth?.currentUser?.uid ?? null,
+    emailVerified: auth?.currentUser?.emailVerified ?? null,
+  });
+  // Any re-submission of an already published article must go through
+  // moderation again before the edited version is considered live.
+  const nextStatus: Extract<PostStatus, 'draft' | 'pending'> =
+    existing?.status === 'published' && input.status !== 'pending'
+      ? 'draft'
+      : input.status;
 
   const post: BlogPost = {
     id: existing?.id ?? makeId('post'),
@@ -617,16 +746,18 @@ export async function savePost(user: UserProfile, input: SavePostInput): Promise
     excerpt: (input.excerpt.trim() || buildExcerptFallback(cleanContent, cleanTitle)).slice(0, 360),
     content: cleanContent,
     category: input.category,
+    topic: input.topic,
+    subTopic: input.subTopic,
     tags: input.tags.slice(0, 8),
     coverImage: input.coverImage.startsWith('data:image/')
       ? input.coverImage
-      : sanitizeImageUrl(input.coverImage) || '/src/assets/images/cover_design_craft_1798627686906.jpg',
+      : sanitizeImageUrl(input.coverImage),
     authorId: existing?.authorId ?? user.uid,
     authorName: existing?.authorName ?? user.displayName,
     authorAvatar: existing?.authorAvatar ?? user.photoURL,
     authorBio: existing?.authorBio ?? user.bio,
     readTime: estimateReadTime(cleanContent),
-    status: input.status,
+    status: nextStatus,
     views: existing?.views ?? 0,
     likesCount: existing?.likesCount ?? 0,
     commentsCount: existing?.commentsCount ?? 0,
@@ -646,7 +777,12 @@ export async function savePost(user: UserProfile, input: SavePostInput): Promise
       };
       await setDoc(doc(db, 'posts', post.id), firestorePayload);
     } catch (err) {
-      console.warn('Firestore savePost skipped (kept locally):', err);
+      console.error('[Folio data] Firestore savePost failed; kept locally', err, {
+        postId: post.id,
+        status: post.status,
+        authorId: post.authorId,
+        firebaseAuthUid: auth?.currentUser?.uid ?? null,
+      });
     }
   }
 
@@ -705,6 +841,12 @@ export async function updatePostStatus(
 }
 
 export async function incrementPostView(postId: string): Promise<BlogPost[]> {
+  const viewerKey = getSessionUser()?.uid ?? getAnonymousViewerId();
+  const viewed = safeReadJson<Record<string, string[]>>(STORAGE_KEYS.views, {});
+  if ((viewed[viewerKey] ?? []).includes(postId)) return getLocalPosts();
+  viewed[viewerKey] = [...(viewed[viewerKey] ?? []), postId];
+  safeWriteJson(STORAGE_KEYS.views, viewed);
+
   const next = getLocalPosts().map((p) =>
     p.id === postId ? { ...p, views: (p.views || 0) + 1 } : p,
   );
@@ -718,6 +860,16 @@ export async function incrementPostView(postId: string): Promise<BlogPost[]> {
     }
   }
   return next;
+}
+
+function getAnonymousViewerId(): string {
+  const key = 'folio_anonymous_viewer_v1';
+  let id = window.localStorage.getItem(key);
+  if (!id) {
+    id = `guest_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`;
+    window.localStorage.setItem(key, id);
+  }
+  return id;
 }
 
 export async function incrementPostShare(postId: string): Promise<BlogPost[]> {
@@ -867,6 +1019,17 @@ export async function deleteComment(
   commentId: string,
   actingUser: UserProfile,
 ): Promise<{ comments: BlogComment[]; posts: BlogPost[] }> {
+  const existing = getLocalComments();
+  const target = existing.find((comment) => comment.id === commentId && comment.postId === postId);
+  const post = getLocalPosts().find((item) => item.id === postId);
+  if (!target) throw new Error('Comment not found.');
+  if (
+    actingUser.role !== 'admin' &&
+    target.authorId !== actingUser.uid &&
+    post?.authorId !== actingUser.uid
+  ) {
+    throw new Error('You can only delete your own comments or comments on your posts.');
+  }
   if (isUsingLiveFirebaseUser(actingUser) && db) {
     try {
       await deleteDoc(doc(db, 'posts', postId, 'comments', commentId));
@@ -875,7 +1038,6 @@ export async function deleteComment(
     }
   }
 
-  const existing = getLocalComments();
   const toRemove = new Set<string>([commentId]);
   for (const c of existing) {
     if (c.parentId === commentId) toRemove.add(c.id);

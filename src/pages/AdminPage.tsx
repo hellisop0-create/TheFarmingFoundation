@@ -14,10 +14,11 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Avatar } from '../components/Avatar';
 import { CoverImage } from '../components/CoverImage';
 import { RichContent } from '../components/RichContent';
+import { CustomDropdown } from '../components/CustomDropdown';
 import { isFirebaseConfigured } from '../firebase';
 import { signInWithEmail, signInWithGoogle } from '../services/dataService';
 import type { AdminTab, BlogPost, PostReport, UserProfile } from '../types';
@@ -37,6 +38,7 @@ interface AdminPageProps {
   onDismissReport: (reportId: string) => Promise<void>;
   onRemoveReportedPost: (report: PostReport) => Promise<void>;
   onExitAdmin: () => void;
+  onRefresh: () => Promise<void>;
 }
 
 export function AdminPage({
@@ -53,10 +55,17 @@ export function AdminPage({
   onDismissReport,
   onRemoveReportedPost,
   onExitAdmin,
+  onRefresh,
 }: AdminPageProps) {
   const [tab, setTab] = useState<AdminTab>('overview');
   const [blogSearch, setBlogSearch] = useState('');
   const [previewPost, setPreviewPost] = useState<BlogPost | null>(null);
+  const [pendingSearch, setPendingSearch] = useState('');
+  const [blogStatus, setBlogStatus] = useState('all');
+  const [blogCategory, setBlogCategory] = useState('all');
+  const [userSearch, setUserSearch] = useState('');
+  const [userStatus, setUserStatus] = useState('all');
+  const [reportStatus, setReportStatus] = useState('all');
 
   // Admin Login Gate state
   const [email, setEmail] = useState('');
@@ -68,6 +77,10 @@ export function AdminPage({
 
   const pendingPosts = useMemo(() => posts.filter((p) => p.status === 'pending'), [posts]);
   const openReports = useMemo(() => reports.filter((r) => r.status === 'open'), [reports]);
+  const filteredPendingPosts = useMemo(() => pendingPosts.filter((p) => `${p.title} ${p.authorName}`.toLowerCase().includes(pendingSearch.toLowerCase())), [pendingPosts, pendingSearch]);
+  const filteredBlogs = useMemo(() => posts.filter((p) => (blogStatus === 'all' || p.status === blogStatus) && (blogCategory === 'all' || p.category === blogCategory) && `${p.title} ${p.authorName}`.toLowerCase().includes(blogSearch.toLowerCase())), [posts, blogStatus, blogCategory, blogSearch]);
+  const filteredUsers = useMemo(() => users.filter((u) => (userStatus === 'all' || (userStatus === 'banned' ? u.isBanned : !u.isBanned)) && `${u.displayName} ${u.email}`.toLowerCase().includes(userSearch.toLowerCase())), [users, userStatus, userSearch]);
+  const filteredReports = useMemo(() => reports.filter((r) => reportStatus === 'all' || r.status === reportStatus), [reports, reportStatus]);
 
   const searchablePosts = useMemo(() => {
     const q = blogSearch.trim().toLowerCase();
@@ -136,6 +149,9 @@ export function AdminPage({
           <h1 className="font-serif text-2xl font-bold text-[#1A1A1A]">
             Editorial Admin Console
           </h1>
+          <button type="button" onClick={() => void onRefresh()} className="mt-3 rounded-full border border-[#ECEAE4] px-3 py-1.5 text-xs font-semibold text-[#6B6B6B] hover:bg-[#F9F8F6]">
+            Refresh dashboard
+          </button>
           <p className="mt-1.5 text-sm text-[#6B6B6B]">
             Restricted moderation workspace. Sign in with an administrator account to continue.
           </p>
@@ -232,6 +248,9 @@ export function AdminPage({
               <h1 className="font-serif text-xl font-bold text-[#1A1A1A]">
                 Folio Admin Console
               </h1>
+              <button type="button" onClick={() => void onRefresh()} className="mt-2 rounded-full border border-[#ECEAE4] px-3 py-1.5 text-xs font-semibold text-[#6B6B6B] hover:bg-[#F9F8F6]">
+                Refresh data
+              </button>
               <p className="text-xs text-[#6B6B6B]">Signed in as {currentUser.email}</p>
             </div>
           </div>
@@ -331,7 +350,10 @@ export function AdminPage({
         {/* Pending Approvals */}
         {tab === 'pending' && (
           <div className="space-y-4">
-            {pendingPosts.length === 0 ? (
+            <FilterBar>
+              <input value={pendingSearch} onChange={(e) => setPendingSearch(e.target.value)} placeholder="Search pending posts..." className="flex-1 rounded-full border border-[#ECEAE4] px-4 py-2 text-sm" />
+            </FilterBar>
+            {filteredPendingPosts.length === 0 ? (
               <div className="rounded-3xl border border-[#ECEAE4] bg-white px-6 py-14 text-center">
                 <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-[#2F6D4F]" />
                 <p className="font-serif text-lg font-bold text-[#1A1A1A]">
@@ -342,7 +364,7 @@ export function AdminPage({
                 </p>
               </div>
             ) : (
-              pendingPosts.map((post) => {
+              filteredPendingPosts.map((post) => {
                 const mod = analyzeModeration(post);
                 const badgeClass =
                   mod.level === 'flagged'
@@ -429,6 +451,10 @@ export function AdminPage({
                 className="w-full rounded-full border border-[#ECEAE4] bg-white py-2.5 pl-10 pr-4 text-sm focus:border-[#E05A47] focus:outline-none"
               />
             </div>
+            <FilterBar>
+              <div className="w-44"><CustomDropdown value={blogStatus} onChange={setBlogStatus} options={[['all','All statuses'],['published','Published'],['pending','Pending'],['draft','Draft'],['rejected','Rejected']].map(([value,label]) => ({ value, label }))} /></div>
+              <div className="w-44"><CustomDropdown value={blogCategory} onChange={setBlogCategory} options={['all','Tech','Design','Lifestyle','Business','Travel','Personal','News','Livestock'].map((value) => ({ value, label: value === 'all' ? 'All categories' : value }))} /></div>
+            </FilterBar>
 
             <div className="overflow-x-auto rounded-3xl border border-[#ECEAE4] bg-white">
               <table className="w-full min-w-[680px] text-left text-sm">
@@ -443,7 +469,7 @@ export function AdminPage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#ECEAE4]">
-                  {searchablePosts.map((post) => (
+                  {filteredBlogs.map((post) => (
                     <tr key={post.id} className="hover:bg-[#F9F8F6]/70">
                       <td className="px-5 py-3.5">
                         <p className="max-w-xs truncate font-serif font-bold text-[#1A1A1A]">
@@ -512,7 +538,7 @@ export function AdminPage({
 
         {/* Users Directory */}
         {tab === 'users' && (
-          <div className="overflow-x-auto rounded-3xl border border-[#ECEAE4] bg-white">
+          <div className="space-y-4"><FilterBar><input value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search users by name or email..." className="flex-1 rounded-full border border-[#ECEAE4] px-4 py-2 text-sm" /><div className="w-40"><CustomDropdown value={userStatus} onChange={setUserStatus} options={[{value:'all',label:'All users'},{value:'active',label:'Active'},{value:'banned',label:'Banned'}]} /></div></FilterBar><div className="overflow-x-auto rounded-3xl border border-[#ECEAE4] bg-white">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-b border-[#ECEAE4] text-xs font-semibold text-[#6B6B6B]">
@@ -524,7 +550,7 @@ export function AdminPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ECEAE4]">
-                {users.map((u) => (
+                {filteredUsers.map((u) => (
                   <tr key={u.uid} className="hover:bg-[#F9F8F6]/70">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-2.5">
@@ -561,19 +587,20 @@ export function AdminPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </div></div>
         )}
 
         {/* Reported Posts */}
         {tab === 'reports' && (
           <div className="space-y-4">
-            {reports.length === 0 ? (
+            <FilterBar><div className="w-48"><CustomDropdown value={reportStatus} onChange={setReportStatus} options={[{value:'all',label:'All report statuses'},{value:'open',label:'Open'},{value:'dismissed',label:'Dismissed'},{value:'removed',label:'Removed'}]} /></div></FilterBar>
+            {filteredReports.length === 0 ? (
               <div className="rounded-3xl border border-[#ECEAE4] bg-white px-6 py-14 text-center">
                 <Flag className="mx-auto mb-3 h-7 w-7 text-[#6B6B6B]" />
                 <p className="font-serif text-lg font-bold text-[#1A1A1A]">No reports logged</p>
               </div>
             ) : (
-              reports.map((report) => (
+              filteredReports.map((report) => (
                 <div
                   key={report.id}
                   className="flex flex-col gap-4 rounded-2xl border border-[#ECEAE4] bg-white p-5 sm:flex-row sm:items-center sm:justify-between"
@@ -714,4 +741,8 @@ function StatCard({
       </p>
     </div>
   );
+}
+
+function FilterBar({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#ECEAE4] bg-white p-3">{children}</div>;
 }

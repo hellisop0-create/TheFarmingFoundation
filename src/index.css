@@ -1,29 +1,43 @@
 @import "tailwindcss";
 
+/* Brand palette overrides for legacy utility classes used throughout the UI. */
+[class~="bg-[#F9F8F6]"] { background-color: #F1E8C7 !important; }
+[class~="bg-[#F2F0EB]"] { background-color: #E8DEB4 !important; }
+[class~="bg-[#E05A47]"] { background-color: #9CA763 !important; }
+[class~="bg-[#1A1A1A]"] { background-color: #29301D !important; }
+[class~="text-[#E05A47]"] { color: #9CA763 !important; }
+[class~="text-[#C94A38]"] { color: #7F8B4A !important; }
+[class~="text-[#1A1A1A]"] { color: #29301D !important; }
+[class~="text-[#6B6B6B]"] { color: #687052 !important; }
+[class~="border-[#E05A47]"] { border-color: #9CA763 !important; }
+[class~="border-[#ECEAE4]"] { border-color: #DCE0B9 !important; }
+[class~="border-[#E5E2DB]"] { border-color: #C9D09A !important; }
+[class~="focus:border-[#E05A47]"]:focus { border-color: #9CA763 !important; }
+
 @theme {
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-serif: "Merriweather", Georgia, Cambria, "Times New Roman", serif;
-  --color-cream: #F9F8F6;
-  --color-surface: #FFFFFF;
-  --color-ink: #1A1A1A;
-  --color-muted: #6B6B6B;
-  --color-coral: #E05A47;
-  --color-coral-dark: #C94A38;
-  --color-border-warm: #ECEAE4;
-  --color-border-strong: #E5E2DB;
+  --color-cream: #F1E8C7;
+  --color-surface: #FFFDF5;
+  --color-ink: #29301D;
+  --color-muted: #687052;
+  --color-coral: #9CA763;
+  --color-coral-dark: #7F8B4A;
+  --color-border-warm: #DCE0B9;
+  --color-border-strong: #C9D09A;
 }
 
 @layer base {
   html {
-    background-color: #F9F8F6;
-    color: #1A1A1A;
+    background-color: #F1E8C7;
+    color: #29301D;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
 
   body {
     overflow-x: hidden;
-    background-color: #F9F8F6;
+    background-color: #F1E8C7;
   }
 }
 

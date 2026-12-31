@@ -6,11 +6,12 @@ export interface TrendingMetrics {
   commentsCount: number;
   sharesCount: number;
   savesCount: number;
+  createdAt?: string;
 }
 
 /**
- * Exact trending formula:
- * (views * 1) + (likesCount * 4) + (commentsCount * 6) + (sharesCount * 5) + (savesCount * 5)
+ * Engagement ranking with a 72-hour half-life. The optional createdAt keeps
+ * this helper backwards-compatible for callers that only need raw scoring.
  */
 export function calculateTrendingScore(post: TrendingMetrics): number {
   const views = Math.max(0, Number(post.views) || 0);
@@ -18,7 +19,11 @@ export function calculateTrendingScore(post: TrendingMetrics): number {
   const comments = Math.max(0, Number(post.commentsCount) || 0);
   const shares = Math.max(0, Number(post.sharesCount) || 0);
   const saves = Math.max(0, Number(post.savesCount) || 0);
-  return views * 1 + likes * 4 + comments * 6 + shares * 5 + saves * 5;
+  const engagement = views * 0.5 + likes * 4 + comments * 6 + shares * 5 + saves * 5;
+  if (!post.createdAt) return views + likes * 4 + comments * 6 + shares * 5 + saves * 5;
+  const ageHours = Math.max(0, (Date.now() - new Date(post.createdAt).getTime()) / 3600000);
+  const decay = Number.isFinite(ageHours) ? Math.pow(0.5, ageHours / 72) : 1;
+  return engagement * decay;
 }
 
 export function stripMarkup(text: string): string {
@@ -62,6 +67,8 @@ export function filterAndSortPosts(
       post.excerpt,
       post.category,
       post.authorName,
+      post.topic ?? '',
+      post.subTopic ?? '',
       ...post.tags,
     ]
       .join(' ')
