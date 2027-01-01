@@ -82,7 +82,7 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <img
-              src="/logonew.png"
+              src="./dist/logonew.png"
               alt="The Farming Foundation"
               className="mb-2 aspect-[16/9] h-auto w-full max-w-[120px] rounded-xl object-contain object-left"
             />

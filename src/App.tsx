@@ -540,7 +540,7 @@ function TheFarmingFoundationApp() {
             onClick={() => navigate({ page: 'home' })}
             className="flex items-center whitespace-nowrap shrink-0"
           >
-            <img src="/logonew.png" alt="The Farming Foundation" className="h-16 w-auto object-contain sm:h-14" />
+            <img src="./dist/logonew.png" alt="The Farming Foundation" className="h-16 w-auto object-contain sm:h-14" />
           </button>
 
           <nav
