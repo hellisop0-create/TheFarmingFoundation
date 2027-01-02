@@ -72,10 +72,18 @@ function TheFarmingFoundationApp() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [leavePrompt, setLeavePrompt] = useState<AppRoute | null>(null);
   const [writeDirty, setWriteDirty] = useState(false);
+  const [isHeaderScrolled, setIsHeaderScrolled] = useState(false);
   const writeDirtyRef = useRef(false);
   const handleWriteDirtyChange = useCallback((dirty: boolean) => {
     writeDirtyRef.current = dirty;
     setWriteDirty(dirty);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setIsHeaderScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const pushToast = useCallback(
@@ -533,14 +541,15 @@ function TheFarmingFoundationApp() {
       <ToastHost toasts={toasts} onDismiss={dismissToast} />
 
       {/* Clean Editorial Top Bar (3-zone contract) */}
-      <header className="relative z-40 border-b border-[#ECEAE4]/80 bg-[#F9F8F6]/90 backdrop-blur-md">
-        <div className="relative mx-auto flex max-w-5xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
+      <header className="sticky top-0 z-40 border-b border-[#ECEAE4]/80 bg-[#F9F8F6]/90 backdrop-blur-md">
+        <div className="relative mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3.5 sm:gap-8 sm:px-6">
           <button
             type="button"
             onClick={() => navigate({ page: 'home' })}
-            className="flex items-center whitespace-nowrap shrink-0"
+            className={`flex max-w-[220px] items-center whitespace-nowrap shrink-0 transition-opacity duration-150 ease-linear ${isHeaderScrolled ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+            tabIndex={isHeaderScrolled ? -1 : 0}
           >
-            <img src="https://i.postimg.cc/prN9ZGBr/logonew.png" alt="The Farming Foundation" className="h-12 w-auto object-contain sm:h-14" />
+            <img src="https://i.postimg.cc/66m824CT/Gemini-Generated-Image-b7b71866faa7d945.png" alt="The Farming Foundation" className="h-12 w-auto max-w-[145px] object-contain sm:h-14 sm:max-w-none" />
           </button>
 
           <nav
@@ -567,11 +576,11 @@ function TheFarmingFoundationApp() {
             ))}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-3">
             <button
               type="button"
               onClick={() => navigate({ page: 'write' })}
-              className="hidden items-center gap-1.5 rounded-full bg-[#E05A47] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#C94A38] md:inline-flex"
+              className="inline-flex items-center gap-1 rounded-full bg-[#E05A47] px-2.5 py-2 text-[11px] font-semibold text-white transition hover:bg-[#C94A38] sm:gap-1.5 sm:px-4 sm:text-xs"
             >
               <PenLine className="h-3.5 w-3.5" />
               Post a blog
@@ -581,7 +590,7 @@ function TheFarmingFoundationApp() {
                 type="button"
                 onClick={() => navigate({ page: 'profile' })}
                 aria-label={`Open profile for ${currentUser.displayName}`}
-                className="inline-flex items-center gap-2 rounded-full border border-[#ECEAE4] bg-white py-1 pl-1 pr-3 text-xs font-semibold text-[#1A1A1A] transition hover:bg-[#F2F0EB] whitespace-nowrap shrink-0"
+                className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-[#ECEAE4] bg-white py-1 pl-1 pr-2 text-[11px] font-semibold text-[#1A1A1A] transition hover:bg-[#F2F0EB] whitespace-nowrap shrink-0 sm:gap-2 sm:pr-3 sm:text-xs"
               >
                 <Avatar name={currentUser.displayName} src={currentUser.photoURL} size="xs" />
                 <span className="max-w-[96px] truncate">{currentUser.displayName.split(' ')[0]}</span>

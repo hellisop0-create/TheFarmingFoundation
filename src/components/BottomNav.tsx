@@ -1,4 +1,4 @@
-import { Bookmark, Home, Plus, Search, User } from 'lucide-react';
+import { Bookmark, Home, Search, User } from 'lucide-react';
 import type { AppRoute } from '../types';
 
 interface BottomNavProps {
@@ -47,16 +47,6 @@ export function BottomNav({ activePage, onNavigate }: BottomNavProps) {
     >
       {navBtn('home', 'Home', Home, activePage === 'home' || activePage === 'detail')}
       {navBtn('explore', 'Explore', Search, activePage === 'explore')}
-
-      <button
-        type="button"
-        onClick={() => onNavigate({ page: 'write' })}
-        aria-label="Write a post"
-        className="mx-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#E05A47] text-white shadow-md shadow-[#E05A47]/30 transition duration-200 hover:bg-[#C94A38] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E05A47]"
-      >
-        <Plus className="h-6 w-6 stroke-[2.25]" />
-      </button>
-
       {navBtn('saved', 'Saved', Bookmark, activePage === 'saved')}
       {navBtn('profile', 'Profile', User, activePage === 'profile')}
     </nav>
